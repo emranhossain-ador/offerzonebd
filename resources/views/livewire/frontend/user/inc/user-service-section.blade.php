@@ -16,7 +16,7 @@
             <span class="text-center text-[11px] font-medium text-foreground/85">Recharge</span>
         </a>
 
-        <a href="{{ route('regular-package', ['username' => _auth()->username]) }}"
+        {{-- <a href="{{ route('regular-package', ['username' => _auth()->username]) }}"
             class="group flex flex-col items-center gap-2" wire:navigate>
             <span
                 class="grid h-14 w-14 shrink-0 place-items-center rounded-3xl tile-gradient text-white transition-transform duration-500 group-hover:-translate-y-1">
@@ -30,7 +30,7 @@
                 </svg>
             </span>
             <span class="text-center text-[11px] font-medium text-foreground/85">Regular Pack</span>
-        </a>
+        </a> --}}
 
         <a href="{{ route('drive-package', ['username' => _auth()->username]) }}"
             class="group flex flex-col items-center gap-2" wire:navigate>
@@ -48,7 +48,7 @@
                     <path d="M15 15h.01"></path>
                 </svg>
             </span>
-            <span class="text-center text-[11px] font-medium text-foreground/85">Drive Pack</span>
+            <span class="text-center text-[11px] font-medium text-foreground/85">SIM Pack</span>
         </a>
 
         <a href="{{ route('bill-payment', ['username' => _auth()->username]) }}"
@@ -113,9 +113,9 @@
             class="group flex flex-col items-center gap-2" wire:navigate>
             <span
                 class="grid h-14 w-14 shrink-0 place-items-center rounded-3xl tile-gradient text-white transition-transform duration-500 group-hover:-translate-y-1">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                    stroke-linejoin="round" class="lucide lucide-headphones h-6 w-6" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    class="lucide lucide-headphones h-6 w-6" aria-hidden="true">
                     <path
                         d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3">
                     </path>

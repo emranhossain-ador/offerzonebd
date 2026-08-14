@@ -95,6 +95,16 @@ class BrilliantRechargePage extends Component
             ]);
 
 
+            try {
+                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                    ['en' => '⚡ New Brilliant Recharge Request!'],
+                    ['en' => '💰 ৳' . $validated['amount'] . ' টাকার Brilliant Recharge Request এসেছে। দ্রুত Request টি যাচাই করুন।'],
+                    route('admin.brilliant-recharge-request')
+                );
+            } catch (\Exception $e) {
+                \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
+            }
+
 
             if($transactionData)
             {

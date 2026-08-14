@@ -1,47 +1,75 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth ">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <link rel="shortcut icon" href="{{ asset('assets/images/logo.png') }}" type="image/x-icon">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <!-- Font Awesome -->
-        <link rel="stylesheet" href="{{ asset('assets/fonts/fontawesome/fontawesome/all.min.css') }}">
-        <link rel="stylesheet" href="{{ asset('assets/fonts/fontawesome/fontawesome/fontawesome.min.css') }}">
+    <link rel="shortcut icon" href="{{ asset('assets/images/logo.png') }}" type="image/x-icon">
 
-        <!-- Remix icons -->
-        <link rel="stylesheet" href="{{ asset('assets/fonts/remixicon.css') }}">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="{{ asset('assets/fonts/fontawesome/fontawesome/all.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/fonts/fontawesome/fontawesome/fontawesome.min.css') }}">
 
-        <title>{{ $title ?? config('app.name') }}</title>
+    <!-- Remix icons -->
+    <link rel="stylesheet" href="{{ asset('assets/fonts/remixicon.css') }}">
 
-        <!-- jQuery -->
-        <script type="text/javascript" src="{{ asset('assets/js/jquery.main.js') }}"></script>
+    <title>{{ $title ?? config('app.name') }}</title>
 
-        @vite(['resources/css/frontend.css', 'resources/js/frontend.js'])
+    <!-- jQuery -->
+    <script type="text/javascript" src="{{ asset('assets/js/jquery.main.js') }}"></script>
 
-        @livewireStyles
-    </head>
-    <body class="relative scrollbar-thin scrollbar-thumb-primary scrollbar-track-primary/10">
-        <div class="relative min-h-screen overflow-hidden">
-            <!-- Style shape -->
-            <div class="pointer-events-none fixed inset-0 -z-10">
-                <div class="absolute -top-40 -left-40 h-120 w-120 rounded-full bg-primary/20 blur-3xl animate-blob"></div>
-                <div class="absolute top-1/3 -right-40 h-130 w-130 rounded-full bg-accent/20 blur-3xl animate-blob [animation-delay:-4s]"></div>
-                <div class="absolute bottom-0 left-1/3 h-105 w-105 rounded-full bg-primary-glow/20 blur-3xl animate-blob [animation-delay:-8s]"></div>
-                <div class="absolute inset-0 grid-bg opacity-40"></div>
+    @vite(['resources/css/frontend.css', 'resources/js/frontend.js'])
+
+    @livewireStyles
+
+
+    <!-- OneSignal SDK -->
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        OneSignalDeferred.push(async function(OneSignal) {
+            await OneSignal.init({
+                appId: "{{ config('services.onesignal.app_id') }}",
+                allowLocalhostAsSecureOrigin: true,
+                notifyButton: {
+                    enable: true,
+                },
+            });
+
+            if (!OneSignal.Notifications.permission) {
+                await OneSignal.Notifications.requestPermission();
+            }
+        });
+    </script>
+
+</head>
+
+<body class="relative scrollbar-thin scrollbar-thumb-primary scrollbar-track-primary/10">
+    <div class="relative min-h-screen overflow-hidden">
+        <!-- Style shape -->
+        <div class="pointer-events-none fixed inset-0 -z-10">
+            <div class="absolute -top-40 -left-40 h-120 w-120 rounded-full bg-primary/20 blur-3xl animate-blob"></div>
+            <div
+                class="absolute top-1/3 -right-40 h-130 w-130 rounded-full bg-accent/20 blur-3xl animate-blob [animation-delay:-4s]">
             </div>
-            <!-- Style shape -->
-
-            @include('layouts.top-menu')
-
-            {{ $slot }}
-
+            <div
+                class="absolute bottom-0 left-1/3 h-105 w-105 rounded-full bg-primary-glow/20 blur-3xl animate-blob [animation-delay:-8s]">
+            </div>
+            <div class="absolute inset-0 grid-bg opacity-40"></div>
         </div>
+        <!-- Style shape -->
+
+        @include('layouts.top-menu')
+
+        {{ $slot }}
+
+    </div>
 
 
-        <livewire:message />
+    <livewire:message />
 
-        @livewireScriptConfig
-    </body>
+    @livewireScriptConfig
+</body>
+
 </html>

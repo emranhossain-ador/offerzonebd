@@ -120,7 +120,15 @@ class MobileRechargePage extends Component
                 'is_seen' => false,
             ]);
 
-
+            try {
+                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                    ['en' => '📱 New Mobile Recharge Request!'],
+                    ['en' => '💰 ৳' . $validated['amount'] . ' টাকার একটি Mobile Recharge Request এসেছে। দ্রুত Request টি চেক করুন।'],
+                    route('admin.mobile-recharge-request')
+                );
+            } catch (\Exception $e) {
+                \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
+            }
 
             if($transactionData)
             {

@@ -124,39 +124,6 @@
                     </a>
                 </li> --}}
 
-                <li>
-                    <div class="flex items-center justify-between gap-2 md:gap-3 py-2 px-3 md:py-3 md:px-4 transition-all w-full"
-                        wire:navigate>
-                        <div class="flex items-center gap-2 md:gap-3">
-                            <div
-                                class="flex w-8 h-8 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-lg bg-purple-50 dark:bg-purple-900/20">
-                                <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512"
-                                    class="text-base md:text-lg text-purple-600 dark:text-purple-400" height="1em"
-                                    width="1em" xmlns="http://www.w3.org/2000/svg">
-                                    <path
-                                        d="M283.211 512c78.962 0 151.079-35.925 198.857-94.792 7.068-8.708-.639-21.43-11.562-19.35-124.203 23.654-238.262-71.576-238.262-196.954 0-72.222 38.662-138.635 101.498-174.394 9.686-5.512 7.25-20.197-3.756-22.23A258.156 258.156 0 0 0 283.211 0c-141.309 0-256 114.511-256 256 0 141.309 114.511 256 256 256z">
-                                    </path>
-                                </svg>
-                            </div>
-
-                            <span class="text-sm font-semibold">Dark Mode</span>
-                        </div>
-
-                        <div class="flex shrink-0 items-center gap-2">
-                            <div x-data="{ checked: (document.cookie.split('; ').find(row => row.startsWith('dark_mode='))?.split('=')[1] ?? 'true') === 'true' }" class="relative cursor-pointer"
-                                @click="checked = !checked; document.cookie = 'dark_mode=' + checked + '; path=/; max-age=31536000'; if (checked) { document.documentElement.classList.add('dark'); } else { document.documentElement.classList.remove('dark'); }">
-                                <div :class="checked ? 'bg-primary' : ''"
-                                    class="w-11 h-6 flex shrink-0 bg-muted-foreground/80 rounded-full shadow-md transition-colors">
-                                </div>
-
-                                <div :class="checked ? 'translate-x-full bg-white' : ''"
-                                    class="absolute left-0.5 top-1/2 -translate-y-1/2 shrink-0 w-5 h-5 bg-background rounded-full shadow-md transition-all">
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </li>
 
                 <li>
                     <a href="{{ route('contact', ['username' => _auth()->username]) }}"

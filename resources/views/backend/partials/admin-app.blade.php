@@ -14,6 +14,25 @@
 
     @livewireStyles
 
+    <!-- OneSignal SDK -->
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        OneSignalDeferred.push(async function(OneSignal) {
+            await OneSignal.init({
+                appId: "{{ config('services.onesignal.app_id') }}",
+                allowLocalhostAsSecureOrigin: true,
+                notifyButton: {
+                    enable: true,
+                },
+            });
+
+            if (!OneSignal.Notifications.permission) {
+                await OneSignal.Notifications.requestPermission();
+            }
+        });
+    </script>
+
 </head>
 
 <body class="flex h-screen overflow-hidden relative no-scrollbar" x-data="{ sidebarToggle: false }">

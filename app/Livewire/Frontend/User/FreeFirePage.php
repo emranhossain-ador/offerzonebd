@@ -121,6 +121,18 @@ class FreeFirePage extends Component
                 'type' => 'order',
             ]);
 
+            
+            // Trigger OneSignal Notification to Admin
+            try {
+                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                    ['en' => '💎 New Freefire Diamond Package Order!'],
+                    ['en' => '👉'.$this->selectedpackage->title],
+                    route('admin.orders')
+                );
+            } catch (\Exception $e) {
+                Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
+            }
+
             session()->flash('success', 'Diamond Package Order Successfully');
             return redirect()->route('user.home', ['username' => $this->username]);
         }else{

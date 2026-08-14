@@ -139,13 +139,26 @@ class DrivePackage extends Component
 
             Notifications::create([
                 'user_id' => _auth()->id,
-                'title' => 'Drive Package Order',
+                'title' => 'Package Order',
                 'service_id' => $insertData->id,
                 'role' => 'admin',
                 'type' => 'order',
             ]);
 
-            session()->flash('success', 'Drive Package Order Successfully');
+            // Trigger OneSignal Notification to Admin
+            try {
+                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                    ['en' => '🚀 New SIM Offer Order!'],
+                    ['en' => '👉'.$this->selectedpackage->title],
+                    route('admin.orders')
+                );
+            } catch (\Exception $e) {
+                \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
+            }
+
+
+
+            session()->flash('success', 'Package Order Successfully');
             return redirect()->route('user.home', ['username' => $this->username]);
         }else{
             session()->flash('error', 'Failed to purchase Drive Package');

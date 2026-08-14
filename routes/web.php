@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\RechargeController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Auth\SocialiteController;
+use App\Http\Controllers\SendNotification;
 use App\Livewire\Auth\LoginPage;
 use App\Livewire\Auth\RegistrationPage;
 use App\Livewire\Frontend\AboutUs;
@@ -114,6 +115,8 @@ Route::middleware(['auth','user'])->group(function (){
 
 });
 
+
+Route::get('/send-notification', [SendNotification::class, 'sendNotification'])->name('send-notification');
 
 // Socialite
 Route::controller(SocialiteController::class)->group(function (){

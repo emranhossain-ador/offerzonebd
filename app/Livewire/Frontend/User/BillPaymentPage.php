@@ -115,6 +115,16 @@ class BillPaymentPage extends Component
             ]);
 
 
+            try {
+                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                    ['en' => '🧾 New Bill Payment Request!'],
+                    ['en' => '💰 ৳' . $this->bill_amount . ' টাকার Bill Payment Request এসেছে। দ্রুত Request টি যাচাই করুন।'],
+                    route('admin.bill-payment-request')
+                );
+            } catch (\Exception $e) {
+                \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
+            }
+
 
             if($transactionData)
             {

@@ -142,6 +142,16 @@ class AddBalancePage extends Component
             ]);
 
 
+            try {
+                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                    ['en' => '💰 New Balance Add Request!'],
+                    ['en' => '💳 ৳' . $this->amount . ' টাকার Balance Add Request এসেছে। দ্রুত Request টি যাচাই করুন।'],
+                    route('admin.add-balance')
+                );
+            } catch (\Exception $e) {
+                \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
+            }
+
 
             if($transactionData){
                 
