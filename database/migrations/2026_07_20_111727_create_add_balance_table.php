@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('add_balance', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
-            $table->string('sender_number');
+            // $table->string('sender_number');
             $table->string('amount');
             $table->string('trx_id');
             $table->string('payment_method');

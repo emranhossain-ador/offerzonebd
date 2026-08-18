@@ -92,10 +92,10 @@
     --color-bl: #f2a618;
     --color-airtel: #ee343b;
     --color-teletalk: #00bc7d;
-    --color-bkash: oklch(60% .22 358);
-    --color-nagad: oklch(68% .2 35);
-    --color-rocket: oklch(55% .2 295);
-    --color-upay: #00bc7d;
+    --color-bkash: #E2136E;
+    --color-nagad: #F15A24;
+    --color-rocket: #5C2D91;
+    --color-upay: #0054A4;
     --color-gradient-primary: linear-gradient(135deg, oklch(58% .23 295), oklch(78% .16 200));
     --color-success: lab(75% -55 40);
     --color-warning: lab(80% 10 75);
@@ -345,6 +345,39 @@
         @apply bg-linear-to-br from-green-500 to-green-700 border-transparent text-white shadow-lg scale-[1.02];
     }
 
+
+    .text-bkash {
+        color: var(--color-bkash);
+    }
+
+    .text-nagad {
+        color: var(--color-nagad);
+    }
+
+    .text-rocket {
+        color: var(--color-rocket);
+    }
+
+    .text-upay {
+        color: var(--color-upay);
+    }
+
+
+    .bg-bkash {
+        background-color: var(--color-bkash);
+    }
+
+    .bg-nagad {
+        background-color: var(--color-nagad);
+    }
+
+    .bg-rocket {
+        background-color: var(--color-rocket);
+    }
+
+    .bg-upay {
+        background-color: var(--color-upay);
+    }
 
 
     .main-content {

@@ -33,7 +33,9 @@ class SendNotification extends Controller
             'Content-Type' => 'application/json',
         ])->post('https://onesignal.com/api/v1/notifications', [
             'app_id' => $appId,
-            'included_segments' => ['All'],
+            'filters' => [
+                ['field' => 'tag', 'key' => 'role', 'relation' => '=', 'value' => 'admin']
+            ],
             'headings' => $headings,
             'contents' => $contents,
             'chrome_web_icon' => asset('assets/images/logo.png'),

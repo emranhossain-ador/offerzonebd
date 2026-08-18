@@ -132,7 +132,9 @@ class MobileRechargePage extends Component
 
             if($transactionData)
             {
-                return redirect(route('user.home', ['username' => $this->username]))->with('success', 'Recharge submit successfully');
+                
+                session()->flash('success', 'Recharge submit successfully');
+                return redirect(route('user.home', ['username' => $this->username]));
             }
 
         }

@@ -24,7 +24,6 @@ class AddBalancePage extends Component
     public $pay_method_name = '';
     public $payment_number = '';
 
-    public $sender_number = '';
     public $trx_id = '';
 
     public bool $is_btn_disable = true;
@@ -40,7 +39,6 @@ class AddBalancePage extends Component
         $this->pay_method_id = '';
         $this->pay_method_name = '';
         $this->payment_number = '';
-        $this->sender_number = '';
         $this->trx_id = '';
         $this->is_btn_disable = true;
         $this->is_sbtn_disable = true;
@@ -97,27 +95,26 @@ class AddBalancePage extends Component
         $this->pageTitle = $title;
     }
 
-    public function updated()
-    {
-        $this->is_sbtn_disable = !(
-            preg_match('/^[0-9]{11}$/', $this->sender_number) &&
-            filled($this->trx_id)
-        );
-    }
 
+    public function updatedTrxId()
+    {
+        if(strlen($this->trx_id) > 5){
+            $this->is_sbtn_disable = false;
+        }else{
+            $this->is_sbtn_disable = true;
+        }
+    }
 
     public function addbalance()
     {
         // 1. Validation
         $this->validate([
-            'sender_number' => ['required', 'min:11', 'max:11', 'regex:/^[0-9]+$/'],
             'trx_id' => 'required',
         ]);
 
         $insert = AddBalance::create([
             'user_id' => _auth()->id,
             'amount' => $this->amount,
-            'sender_number' => $this->sender_number,
             'trx_id' => $this->trx_id,
             'payment_method' => $this->pay_method_name,
             'payment_number' => $this->payment_number,

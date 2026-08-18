@@ -11,7 +11,6 @@ class AddBalance extends Model
 
     protected $fillable = [
         'user_id',
-        'sender_number',
         'amount',
         'trx_id',
         'payment_method',

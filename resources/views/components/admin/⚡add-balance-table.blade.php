@@ -32,7 +32,7 @@ new class extends Component {
                     <th class="px-3 py-4 pl-5 whitespace-nowrap">No.</th>
                     <th class="px-3 py-4 whitespace-nowrap">Name</th>
                     <th class="px-3 py-4 whitespace-nowrap">Payment Method</th>
-                    <th class="px-3 py-4 whitespace-nowrap">Sender Number</th>
+                    <th class="px-3 py-4 whitespace-nowrap">Transaction ID</th>
                     <th class="px-3 py-4 whitespace-nowrap">Amount</th>
                     <th class="px-3 py-4 whitespace-nowrap">Pay Date</th>
                     <th class="px-3 py-4 whitespace-nowrap">Status</th>
@@ -52,7 +52,7 @@ new class extends Component {
                             {!! paymentMethodBadge($recharge->payment_method) !!}
                         </td>
                         <td class="px-3 py-4 whitespace-nowrap">
-                            {{ $recharge->sender_number }}
+                            {{ $recharge->trx_id }}
                         </td>
                         <td class="px-3 py-4 whitespace-nowrap">
                             ৳ {{ $recharge->amount }}.00

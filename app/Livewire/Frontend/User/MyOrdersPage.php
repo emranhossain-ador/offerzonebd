@@ -19,7 +19,7 @@ class MyOrdersPage extends Component
 
     public $orderDetails = null;
 
-    public string $package_type = 'regular';
+    public string $package_type = 'drive';
 
     public function mount(string $username)
     {
@@ -31,9 +31,9 @@ class MyOrdersPage extends Component
     public function getMyOrders()
     {
         return OrderList::query()
-        ->when($this->package_type === 'regular', function ($query) {
-            return $query->where('package_type', 'regular');
-        })
+        // ->when($this->package_type === 'regular', function ($query) {
+        //     return $query->where('package_type', 'regular');
+        // })
         ->when($this->package_type === 'drive', function ($query) {
             return $query->where('package_type', 'drive');
         })
@@ -65,7 +65,6 @@ class MyOrdersPage extends Component
 
     public function closeDetails(){
         $this->showDetails = false;
-        $this->orderDetails = null;
     }
 
 

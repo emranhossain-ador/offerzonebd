@@ -68,7 +68,7 @@
         <!-- Filter ARea -->
         <div class="bg-card border border-border rounded-xl p-2 md:p-4 shadow-md">
             <div class="flex items-center gap-2 md:gap-4 overflow-x-auto scrollbar-thin pb-2">
-                <button type="button" wire:click="packageFilter('regular')"
+                {{-- <button type="button" wire:click="packageFilter('regular')"
                     class="w-full text-left px-2 py-2 md:py-3 whitespace-nowrap rounded-lg text-sm font-semibold border  cursor-pointer flex items-center justify-center gap-2 transition-all {{ $package_type == 'regular' ? 'bg-primary text-white border-primary' : 'text-foreground/80 bg-gray-400/20 border-border hover:bg-primary/10 hover:text-primary hover:border-primary' }}">
 
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
@@ -82,7 +82,7 @@
                     </svg>
 
                     Regular Pack
-                </button>
+                </button> --}}
 
                 <button type="button" wire:click="packageFilter('drive')"
                     class="w-full text-left px-2 py-2 md:py-3 whitespace-nowrap rounded-lg text-sm font-semibold border  cursor-pointer flex items-center justify-center gap-2 transition-all {{ $package_type == 'drive' ? 'bg-primary text-white border-primary' : 'text-foreground/80 bg-gray-400/20 border-border hover:bg-primary/10 hover:text-primary hover:border-primary' }}">
@@ -98,7 +98,7 @@
                         <path d="M15 15h.01"></path>
                     </svg>
 
-                    Drive Pack
+                    SIM Offers
                 </button>
 
                 <button type="button" wire:click="packageFilter('gaming_package')"

@@ -19,17 +19,41 @@ new class extends Component {
 
     @if (session()->has('success'))
         <script>
-            document.addEventListener('DOMContentLoaded', () => {
-                _msg('success', @js(session('success')));
-            });
+            (function() {
+                function showSuccess() {
+                    _msg('success', @js(session('success')));
+                }
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', showSuccess, {
+                        once: true
+                    });
+                } else {
+                    showSuccess();
+                }
+                document.addEventListener('livewire:navigated', showSuccess, {
+                    once: true
+                });
+            })();
         </script>
     @endif
 
     @if (session()->has('error'))
         <script>
-            document.addEventListener('DOMContentLoaded', () => {
-                _msg('error', @js(session('error')));
-            });
+            (function() {
+                function showError() {
+                    _msg('error', @js(session('error')));
+                }
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', showError, {
+                        once: true
+                    });
+                } else {
+                    showError();
+                }
+                document.addEventListener('livewire:navigated', showError, {
+                    once: true
+                });
+            })();
         </script>
     @endif
 

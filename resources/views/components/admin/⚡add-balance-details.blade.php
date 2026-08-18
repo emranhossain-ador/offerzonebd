@@ -90,10 +90,10 @@ new class extends Component {
             <span class="text-sm font-normal text-muted-foreground">Payment Number:</span>
             <span class="text-[15px] font-semibold text-foreground capitalize">{{ $recharge->payment_number }}</span>
         </li>
-        <li class="flex items-center gap-3 py-1">
+        {{-- <li class="flex items-center gap-3 py-1">
             <span class="text-sm font-normal text-muted-foreground">Sender Number:</span>
             <span class="text-[15px] font-semibold text-foreground">{{ $recharge->sender_number }}</span>
-        </li>
+        </li> --}}
         <li class="flex items-center gap-3 py-1">
             <span class="text-sm font-normal text-muted-foreground">Amount:</span>
             <span class="text-[15px] font-semibold text-foreground">{{ $recharge->amount }} ৳</span>
@@ -212,8 +212,8 @@ new class extends Component {
                                 class="flex flex-row items-center justify-center gap-2 text-sm font-semibold">
                                 <span wire:loading wire:target="rejectRecharge"
                                     class="flex items-center justify-center gap-2 text-sm font-semibold">
-                                    <svg class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg"
-                                        fill="none" viewBox="0 0 24 24">
+                                    <svg class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                        viewBox="0 0 24 24">
                                         <circle class="opacity-25" cx="12" cy="12" r="10"
                                             stroke="currentColor" stroke-width="4"></circle>
 

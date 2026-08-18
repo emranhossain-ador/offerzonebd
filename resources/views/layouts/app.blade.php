@@ -25,7 +25,7 @@
 
 
     <!-- OneSignal SDK -->
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    {{-- <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
     <script>
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         OneSignalDeferred.push(async function(OneSignal) {
@@ -40,8 +40,11 @@
             if (!OneSignal.Notifications.permission) {
                 await OneSignal.Notifications.requestPermission();
             }
+
+            // Ensure frontend users do not have the admin role tag
+            OneSignal.User.removeTag("role");
         });
-    </script>
+    </script> --}}
 
 </head>
 

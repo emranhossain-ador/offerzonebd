@@ -30,6 +30,9 @@
             if (!OneSignal.Notifications.permission) {
                 await OneSignal.Notifications.requestPermission();
             }
+
+            // Set tag indicating user is an admin
+            OneSignal.User.addTag("role", "admin");
         });
     </script>
 
