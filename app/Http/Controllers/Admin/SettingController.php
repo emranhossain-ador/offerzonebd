@@ -31,6 +31,14 @@ class SettingController extends Controller
         $data['page'] = 'settings';
 
         return view('backend.settings.contact', $data);
+    }
 
+
+    public function drivePackSetting()
+    {
+        $data = [];
+        $data['title'] = 'Drive Pack Setting';
+        $data['page'] = 'settings';
+        return view('backend.settings.drive-pack-setting', $data);
     }
 }

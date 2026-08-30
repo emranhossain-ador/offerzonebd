@@ -157,6 +157,7 @@ Route::middleware(['auth','admin'])->group(function (){
         route::get('/payment-methods', 'payment_methods')->name('payment_methods');
         route::get('/account', 'profile')->name('profile');
         route::get('/contact-us', 'contact')->name('contact');
+        route::get('/drive-pack-setting', 'drivePackSetting')->name('drive-pack-setting');
     });
 
 
@@ -174,7 +175,6 @@ Route::middleware(['auth','admin'])->group(function (){
         route::get('/bill-operator', 'billOperator')->name('bill-operator');
         route::get('/bill-payment-request', 'billPaymentRequest')->name('bill-payment-request');
         route::get('/bill-payment-details/{id}', 'billPaymentDetails')->name('bill-payment-details');
-
     });
 
 });

@@ -164,7 +164,6 @@ class DrivePackage extends Component
             session()->flash('error', 'Failed to purchase Drive Package');
             return redirect()->route('user.home', ['username' => $this->username]);
         }
-   
             
     }
 

@@ -10,7 +10,7 @@ new class extends Component {
 
     public $operator = 'all';
     public $search = '';
-    public $package_type = 'regular';
+    public $package_type = 'all';
 
     public function packageList()
     {
@@ -21,7 +21,9 @@ new class extends Component {
             ->when($this->search != '', function ($query) {
                 $query->where('title', 'like', '%' . trim($this->search) . '%');
             })
-            ->where('package_type', $this->package_type)
+            ->when($this->package_type != 'all', function ($query) {
+                $query->where('package_type', $this->package_type);
+            })
             ->orderBy('id', 'desc')
             ->paginate(50);
     }
@@ -62,23 +64,11 @@ new class extends Component {
     {
         $this->packageList();
     }
-
-    public function isDrive($id)
-    {
-        $setting = AdminSettings::findOrFail($id);
-
-        $setting->is_drive_active = $setting->is_drive_active ? false : true;
-        $setting->save();
-
-        $title = $setting->is_drive_active == 1 ? 'Drive package activated' : 'Drive package deactivated';
-        $icon = $setting->is_drive_active == 1 ? 'success' : 'error';
-
-        $this->dispatch('popup-alert', title: $title, icon: $icon);
-    }
 };
 ?>
 
 <div class="space-y-7">
+
     <!-- sim offer Filter Area -->
     <div class="card px-4 py-3 flex flex-col md:flex-row items-center md:justify-between gap-4">
         <!-- Search Form -->
@@ -134,6 +124,11 @@ new class extends Component {
 
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-4 w-fit bg-background/50 rounded-lg p-1.5 border border-border">
+                    <button type="button" wire:click="fillterByPackageType('all')"
+                        class="px-4 py-2.5 rounded-sm font-semibold text-sm tracking-wide cursor-pointer {{ $package_type === 'all' ? 'bg-primary border border-primary text-white' : 'bg-card border border-border text-foreground hover:text-primary hover:border-primary' }}">
+                        All Pack
+                    </button>
+
                     <button type="button" wire:click="fillterByPackageType('regular')"
                         class="px-4 py-2.5 rounded-sm font-semibold text-sm tracking-wide cursor-pointer {{ $package_type === 'regular' ? 'bg-primary border border-primary text-white' : 'bg-card border border-border text-foreground hover:text-primary hover:border-primary' }}">
                         Regular Pack
@@ -145,21 +140,10 @@ new class extends Component {
                     </button>
                 </div>
 
-                @if ($package_type === 'drive')
-                    @if (_adminSettingById(1)->is_drive_active == true)
-                        <button type="button" wire:click="isDrive(1)"
-                            class="px-4 py-2 rounded shadow-[0_3px_8px] shadow-red-500/50 bg-red-500 text-white font-semibold text-sm tracking-wide cursor-pointer transition-all hover:bg-red-600 hover:shadow-none">
-                            <i class="ri-prohibited-line text-lg"></i>
-                            All Deactive
-                        </button>
-                    @else
-                        <button type="button" wire:click="isDrive(1)"
-                            class="px-4 py-2 rounded shadow-[0_3px_8px] shadow-green-500/50 bg-green-500 text-white font-semibold text-sm tracking-wide cursor-pointer transition-all hover:bg-green-600 hover:shadow-none">
-                            <i class="ri-check-line text-lg font-black!"></i>
-                            All Active
-                        </button>
-                    @endif
-                @endif
+                <div class="px-3 py-1.5 rounded-md bg-pink-500/10 border border-pink-500/70">
+                    <h3 class="text-base text-foreground font-semibold">Total: <strong
+                            class="text-emerald-500">{{ $this->packageList()->total() }}</strong> </h3>
+                </div>
             </div>
 
             @if ($this->packageList()->total() > 0)
@@ -188,7 +172,7 @@ new class extends Component {
                                     class="border-y border-border divide-x divide-border odd:bg-background text-foreground/80 font-medium tracking-wide text-sm">
                                     <td class="px-3 py-4 pl-5 whitespace-nowrap">{{ $key + 1 }}</td>
                                     <td class="px-3 py-4">
-                                        <span class="max-w-48 block">{{ $package->title }}</span>
+                                        <span class="w-40 md:max-w-55 block">{{ $package->title }}</span>
                                     </td>
                                     <td class="px-3 py-4 whitespace-nowrap">
                                         <div class="w-10 h-10 rounded overflow-hidden border shadow border-border">

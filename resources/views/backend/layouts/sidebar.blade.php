@@ -212,6 +212,13 @@
                                     <i class="ri-arrow-right-double-line font-black text-sm"></i>&nbsp; Contact US
                                 </a>
                             </li>
+                            <li class="mb-2">
+                                <a href="{{ route('admin.drive-pack-setting') }}"
+                                    class="px-3 py-2 text-sm w-full flex items-center font-semibold rounded {{ isset($title) && $title == 'Drive Pack Setting' ? 'text-primary' : 'text-sidebar-foreground hover:bg-primary/10' }}">
+                                    <i class="ri-arrow-right-double-line font-black text-sm"></i>&nbsp; Drive Pack
+                                    Setting
+                                </a>
+                            </li>
                         </ul>
                     </li>
 

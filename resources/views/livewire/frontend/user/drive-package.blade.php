@@ -73,17 +73,20 @@
 
 
     <main class="px-1.5 md:px-3.5 py-4 space-y-3">
-        @if (_adminSettingById(1)->is_drive_active == true)
-
-            @if ($packages->isEmpty())
-                <div class="flex items-center justify-center h-full">
-                    <div class="text-center">
-                        <i class="ri-search-line text-4xl text-gray-500"></i>
-                        <p class="mt-2 text-gray-600">No packages found</p>
-                    </div>
+        @if ($packages->isEmpty())
+            <div class="flex items-center justify-center h-full">
+                <div class="text-center">
+                    <i class="ri-search-line text-4xl text-gray-500"></i>
+                    <p class="mt-2 text-gray-600">No packages found</p>
                 </div>
-            @endif
+            </div>
+        @endif
 
+        @php
+            $operatorStatusCheck = \App\Models\Operators::where('slug', $operator)->first();
+        @endphp
+
+        @if ($operatorStatusCheck->status === 'active')
             @foreach ($packages as $key => $package)
                 <button wire:click="selectedPack({{ $package->id }})"
                     class="flex items-center w-full gap-2 md:gap-3.5 cursor-pointer rounded-2xl border border-border bg-card/70 p-1.5 md:p-3 backdrop-blur-xl transition hover:border-primary/40 shadow-sm hover:shadow-none animate-fade-up"
@@ -115,10 +118,11 @@
                 </button>
             @endforeach
         @else
-            <div class="py-10 text-center">
-                <h1 class="text-lg text-foreground/90"><i
-                        class="ri-prohibited-line text-3xl! font-black! text-red-500"></i> Drive
-                    Package Now Deactivated</h1>
+            <div class="flex items-center justify-center h-full">
+                <div class="text-center">
+                    <i class="ri-calendar-schedule-line text-4xl text-gray-500"></i>
+                    <p class="mt-2 text-gray-600">{{ $operatorStatusCheck->off_reason }}</p>
+                </div>
             </div>
         @endif
 
