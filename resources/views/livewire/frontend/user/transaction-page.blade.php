@@ -527,6 +527,18 @@
                                 class="text-sm font-semibold text-foreground/90">{{ $billPaymentInfo->note ?? 'N/A' }}</span>
                         </li>
 
+                        <li class="flex items-center justify-between px-2 md:px-4 py-3">
+                            <span class="text-sm font-normal text-foreground/80">Document</span>
+                            @if ($billPaymentInfo->document_img)
+                                <a href="{{ Storage::url($billPaymentInfo->document_img) }}" target="_blank" download
+                                    class="px-3 py-1.5 bg-cyan-500 text-white text-xs md:text-sm rounded w-fit cursor-pointer shadow-[0_3px_7px] shadow-cyan-500/50 transition-all hover:shadow-none inline-flex items-center gap-1.5 font-medium">
+                                    <i class="ri-download-line"></i> Download Receipt
+                                </a>
+                            @else
+                                <span class="text-sm font-medium text-foreground/50">N/A</span>
+                            @endif
+                        </li>
+
                     @endif
                 </ul>
             </div>

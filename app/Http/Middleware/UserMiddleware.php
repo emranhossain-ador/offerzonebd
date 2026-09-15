@@ -16,10 +16,14 @@ class UserMiddleware
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if(Auth::check() && Auth::user()->role === 'user') {
+        if (Auth::check() && Auth::user()->role === 'user') {
             return $next($request);
         }
 
-        return redirect()->back();
+        if ($request->expectsJson() || $request->is('livewire*') || $request->header('X-Livewire')) {
+            abort(401, 'Unauthorized action.');
+        }
+
+        return redirect()->route('login');
     }
 }

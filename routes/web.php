@@ -93,7 +93,7 @@ Route::livewire('/register', RegistrationPage::class)->name('register');
 
 
 // Is User Login Area
-Route::middleware(['auth','user'])->group(function (){
+Route::middleware(['auth','user'])->where(['role' => '^(?!admin|livewire|livewire-).*$'])->group(function (){
 
     Route::livewire('/{username}', UserHome::class)->name('user.home');
     Route::livewire('/{username}/transactions', TransactionPage::class)->name('transactions');
@@ -175,6 +175,7 @@ Route::middleware(['auth','admin'])->group(function (){
         route::get('/bill-operator', 'billOperator')->name('bill-operator');
         route::get('/bill-payment-request', 'billPaymentRequest')->name('bill-payment-request');
         route::get('/bill-payment-details/{id}', 'billPaymentDetails')->name('bill-payment-details');
+        route::put('/bill-pay-complete/{id}', 'billPayComplete')->name('billPayComplete');
     });
 
 });

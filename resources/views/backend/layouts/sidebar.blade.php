@@ -1,6 +1,6 @@
 <!-- ===== Sidebar Start ===== -->
 <aside :class="sidebarToggle ? 'translate-x-0' : '-translate-x-full'" @click.outside="sidebarToggle = false"
-    class="sidebar fixed left-0 top-0 z-999 flex h-screen w-[300px] flex-col overflow-y-hidden border-r border-border bg-sidebar px-5 lg:static lg:translate-x-0 -translate-x-full transition-all duration-300">
+    class="sidebar fixed left-0 top-0 z-999 flex h-screen w-75 flex-col overflow-y-hidden border-r border-border sidebar-panel px-5 lg:static lg:translate-x-0 -translate-x-full transition-all duration-300">
     <!-- SIDEBAR HEADER -->
     <div class="flex items-center gap-2 sidebar-header pt-3.5 pb-3.5 border-b border-border">
         <a href="{{ route('admin.dashboard') }}" class="h-9 w-9 shrink-0 flex items-center justify-center">
@@ -23,7 +23,7 @@
                     <!-- Menu Item Dashboard -->
                     <li>
                         <a href="{{ route('admin.dashboard') }}"
-                            class="{{ isset($title) && $title == 'Dashboard' ? 'menu-item-active' : 'menu-item' }} ">
+                            class="{{ isset($title) && $title == 'Dashboard' ? 'menu-item-active !primaryBtn' : 'menu-item' }} ">
                             <div class="flex items-center gap-1.5">
                                 <span class="flex items-center justify-center w-7 text-xl shrink-0">
                                     <i class="ri-dashboard-horizontal-fill"></i></span>

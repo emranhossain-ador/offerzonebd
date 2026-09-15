@@ -43,7 +43,7 @@ class DrivePackage extends Component
             ->when($this->type !== 'all', function ($query) {
                 $query->where('type', $this->type);
             })
-            ->orderBy('price', 'asc')
+            ->orderByRaw('CAST(price AS DECIMAL(10,2)) ASC')
             ->get();
     }
 

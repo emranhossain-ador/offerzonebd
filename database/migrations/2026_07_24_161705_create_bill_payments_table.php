@@ -21,6 +21,7 @@ return new class extends Migration
             $table->string('month')->nullable();
             $table->string('note')->nullable();
             $table->enum('status', ['pending', 'success', 'failed'])->default('pending');
+            $table->string('document_img')->nullable();
             $table->timestamps();
         });
     }

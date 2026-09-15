@@ -184,9 +184,9 @@ new class extends Component {
         </div><!-- Card End -->
     </div>
 
-    <div :class="reject ? 'opacity-100 z-30' : 'opacity-0 -z-10'"
+    <div x-cloak :class="reject ? 'opacity-100 z-30' : 'opacity-0 -z-10'"
         class="fixed top-0 left-0 w-full h-full bg-black/20 backdrop-blur-sm transition-all"></div>
-    <div :class="reject ? 'translate-y-0' : 'translate-y-full'"
+    <div x-cloak :class="reject ? 'translate-y-0' : 'translate-y-full'"
         class="fixed bottom-0 left-[50%] translate-x-[-50%] w-full md:w-sm p-4 bg-card border border-border rounded-b-none rounded-md shadow-md z-50 transition-all duration-300 ">
         <div class="py-2 flex items-center justify-between">
             <h5 class="text-foreground/90">Order Reject Reason</h5>

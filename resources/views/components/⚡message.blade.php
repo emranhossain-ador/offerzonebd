@@ -30,9 +30,9 @@ new class extends Component {
                 } else {
                     showSuccess();
                 }
-                document.addEventListener('livewire:navigated', showSuccess, {
-                    once: true
-                });
+                // document.addEventListener('livewire:navigated', showSuccess, {
+                //     once: true
+                // });
             })();
         </script>
     @endif
@@ -50,9 +50,9 @@ new class extends Component {
                 } else {
                     showError();
                 }
-                document.addEventListener('livewire:navigated', showError, {
-                    once: true
-                });
+                // document.addEventListener('livewire:navigated', showError, {
+                //     once: true
+                // });
             })();
         </script>
     @endif

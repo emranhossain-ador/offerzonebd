@@ -138,7 +138,7 @@ new class extends Component {
         {{-- Modal Container --}}
         <div class="relative min-h-screen flex items-end justify-center">
 
-            <div class="relative w-160 max-w-full mx-1 md:mx-3 bg-card rounded-t-2xl shadow-2xl overflow-hidden"
+            <div class="relative w-160 max-w-full mx-1 md:mx-3 bg-card rounded-t-2xl shadow-2xl overflow-y-scroll md:overflow-hidden"
                 x-show="$wire.isModalOpen" {{-- Bottom → Top --}}
                 x-transition:enter="transform transition ease-out duration-300"
                 x-transition:enter-start="translate-y-full opacity-0" x-transition:enter-end="translate-y-0 opacity-100"

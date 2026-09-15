@@ -1,5 +1,5 @@
 <!-- ===== Header Start ===== -->
-<header class="sticky top-0 z-50 flex w-full border-border bg-sidebar border-b">
+<header class="sticky top-0 z-50 flex w-full border-border sidebar-panel border-b">
     <div class="flex grow items-center justify-between py-3 px-3 md:px-6">
         <!-- Hamburger Toggle BTN -->
         <button @click.prevent.stop="sidebarToggle = true"

@@ -13,25 +13,25 @@
 
     --font-sans: 'Roboto', sans-serif;
 
-    --background: oklch(0.9818 0.0054 95.0986);
-    --foreground: oklch(0.3438 0.0269 95.7226);
-    --card: oklch(0.9665 0.0067 97.3521);
-    --card-foreground: oklch(0.1908 0.0020 106.5859);
+    --background: oklch(0.975 0.018 226);
+    --foreground: oklch(0.25 0.06 252);
+    --card: oklch(1 0 0 / 88%);
+    --card-foreground: oklch(0.25 0.06 252);
     --popover: oklch(1.0000 0 0);
     --popover-foreground: oklch(0.2671 0.0196 98.9390);
-    --primary: #6366f1;
-    --primary-foreground: oklch(1.0000 0 0);
-    --secondary: oklch(0.9245 0.0138 92.9892);
-    --secondary-foreground: oklch(0.4334 0.0177 98.6048);
-    --muted: oklch(0.9341 0.0153 90.2390);
-    --muted-foreground: oklch(0.5341 0.0078 97.4503);
-    --accent: oklch(0.9245 0.0138 92.9892);
-    --accent-foreground: oklch(0.2671 0.0196 98.9390);
+    --primary: oklch(0.64 0.19 224);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.94 0.045 235);
+    --secondary-foreground: oklch(0.32 0.13 254);
+    --muted: oklch(0.95 0.025 225);
+    --muted-foreground: oklch(0.52 0.045 252);
+    --accent: oklch(0.93 0.055 230);
+    --accent-foreground: oklch(0.27 0.11 251);
     --destructive: oklch(0.6368 0.2078 25.3313);
     --destructive-foreground: oklch(1.0000 0 0);
-    --border: oklch(0.8847 0.0069 97.3627);
-    --input: oklch(0.7621 0.0156 98.3528);
-    --ring: oklch(0.6171 0.1375 39.0427);
+    --border: oklch(0.87 0.04 229);
+    --input: oklch(0.87 0.04 229);
+    --ring: oklch(0.67 0.18 225);
     --chart-1: oklch(0.5583 0.1276 42.9956);
     --chart-2: oklch(0.6898 0.1581 290.4107);
     --chart-3: oklch(0.8816 0.0276 93.1280);
@@ -71,7 +71,7 @@
     --card-foreground: oklch(0.9818 0.0054 95.0986);
     --popover: oklch(0.3085 0.0035 106.6039);
     --popover-foreground: oklch(0.9211 0.0040 106.4781);
-    --primary: #818cf8;
+    --primary: #1D4ED8;
     --primary-foreground: oklch(0.1908 0.0020 106.5859);
     --secondary: oklch(0.9818 0.0054 95.0986);
     --secondary-foreground: oklch(0.3085 0.0035 106.6039);
@@ -177,12 +177,34 @@
 
 @layer components {
 
+    .bgGradientImg {
+        background-image: linear-gradient(135deg, var(--color-background), color-mix(in oklab, var(--color-primary) 7%, var(--color-background)));
+    }
+
+    .brand-bar {
+        background-image: linear-gradient(105deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 62%, oklch(0.82 0.18 185)));
+    }
+
+    .sidebar-panel {
+        background: color-mix(in oklab, var(--background) 82%, transparent);
+    }
+
+
+
     .menu-item-active {
-        @apply flex items-center justify-between px-2.5 py-2 bg-primary rounded shadow-sm text-white;
+        @apply flex items-center justify-between px-2.5 py-2 rounded shadow-sm;
+        color: #fff;
+        background: var(--primary);
+        box-shadow: 0 8px 20px color-mix(in oklab, var(--primary) 28%, transparent);
     }
 
     .menu-item {
-        @apply flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-primary/10 hover:text-primary transition-colors text-sidebar-foreground;
+        @apply flex items-center justify-between px-2.5 py-1.5 rounded transition-colors text-sidebar-foreground;
+    }
+
+    .menu-item:hover {
+        background: color-mix(in oklab, var(--primary) 80%, var(--foreground));
+        color: #fff;
     }
 
     .sm-action-btn {
@@ -334,6 +356,21 @@
         color: #fb2c36;
     }
 
+    .progress-bar {
+        width: 100%;
+        animation: countdown 5s linear forwards;
+    }
+
+    @keyframes countdown {
+        from {
+            width: 100%;
+        }
+
+        to {
+            width: 0%;
+        }
+    }
+
 
     .my-success-toast.swal2-icon-success {
         background: linear-gradient(135deg, #22c55e, #15803d) !important;
@@ -441,6 +478,20 @@
     .my-success-toast .swal2-icon.swal2-error .swal2-x-mark-line-right {
         right: 1.0625em !important;
         transform: rotate(-45deg) !important;
+    }
+
+
+    .sidebarBg{
+        background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 50%, #ECFEFF 100%);
+    }
+
+    .softBg-gradient{
+        background: linear-gradient(135deg, #F5F3FF 0%, #FAFAFF 50%, #EEF2FF 100%);
+    }
+
+    .primaryBtn{
+        background: linear-gradient(135deg, #4338CA 0%, #7C3AED 100%);
+        color: #fff;
     }
 
 }

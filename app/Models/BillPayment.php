@@ -19,6 +19,7 @@ class BillPayment extends Model
         'month',
         'note',
         'status',
+        'document_img',
     ];
 
     public function user()

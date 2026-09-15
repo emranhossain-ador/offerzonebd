@@ -32,9 +32,13 @@ class FreeFirePage extends Component
 
 
 
+
     public function getPackagesProperty(): Collection
     {
-        return GamingPackages::query()->where('status', 'active')->orderBy('price', 'asc')->get();
+        return GamingPackages::query()
+            ->where('status', 'active')
+            ->orderByRaw('CAST(price AS DECIMAL(10,2)) ASC')
+            ->get();
     }
 
 
