@@ -41,9 +41,15 @@ new class extends Component {
         $currentMonthSell = OrderList::where('status', 'delivered')
             ->whereBetween('created_at', [$this->currentMonthStart, $this->currentMonthEnd])
             ->sum('price');
+
         $lastMonthSell = OrderList::where('status', 'delivered')
             ->whereBetween('created_at', [$this->lastMonthStart, $this->lastMonthEnd])
             ->sum('price');
+
+        if ($lastMonthSell == 0) {
+            return $currentMonthSell > 0 ? 100 : 0;
+        }
+
         return (($currentMonthSell - $lastMonthSell) / $lastMonthSell) * 100;
     }
 
@@ -56,7 +62,12 @@ new class extends Component {
         $lastMonthOrders = OrderList::where('status', 'delivered')
             ->whereBetween('created_at', [$this->lastMonthStart, $this->lastMonthEnd])
             ->count();
+        if ($lastMonthOrders == 0) {
+            return $currentMonthOrders > 0 ? 100 : 0;
+        }
+
         return (($currentMonthOrders - $lastMonthOrders) / $lastMonthOrders) * 100;
+        
     }
 
     //------- Calculate customer range --------
@@ -68,6 +79,9 @@ new class extends Component {
         $lastMonthCustomer = User::where('role', 'user')
             ->whereBetween('created_at', [$this->lastMonthStart, $this->lastMonthEnd])
             ->count();
+        if ($lastMonthCustomer == 0) {
+            return $currentMonthCustomer > 0 ? 100 : 0;
+        }
         return (($currentMonthCustomer - $lastMonthCustomer) / $lastMonthCustomer) * 100;
     }
 
@@ -80,6 +94,10 @@ new class extends Component {
         $lastMonthRecharge = AddBalance::where('status', 'approved')
             ->whereBetween('created_at', [$this->lastMonthStart, $this->lastMonthEnd])
             ->sum('amount');
+
+        if ($lastMonthRecharge == 0) {
+            return $currentMonthRecharge > 0 ? 100 : 0;
+        }
         return (($currentMonthRecharge - $lastMonthRecharge) / $lastMonthRecharge) * 100;
     }
 };

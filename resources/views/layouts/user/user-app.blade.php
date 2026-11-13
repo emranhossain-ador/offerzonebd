@@ -23,7 +23,7 @@
     @livewireStyles
 
     <!-- OneSignal SDK -->
-    {{-- <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
     <script>
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         OneSignalDeferred.push(async function(OneSignal) {
@@ -42,7 +42,7 @@
             // Ensure dashboard users do not have the admin role tag
             OneSignal.User.removeTag("role");
         });
-    </script> --}}
+    </script>
 </head>
 
 <body class="relative scrollbar-thin scrollbar-thumb-primary scrollbar-track-primary/10 bg-secondary ">

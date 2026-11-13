@@ -11,16 +11,12 @@
 
             <span class="font-display text-3xl md:text-4xl font-bold text-primary-glow">৳</span>
 
-            <input placeholder="0" inputmode="numeric" wire:model.live="amount"
+            <input placeholder="0" inputmode="numeric" wire:model="amount"
                 class="w-40 bg-transparent text-center font-display text-4xl font-bold tabular-nums outline-none placeholder:text-muted-foreground/50 text-foreground/60 dark:text-gray-400"
                 maxlength="5" oninput="this.value = this.value.replace(/[^0-9]/g, '').replace(/(\d{5}).*/, '$1')"
-                min="50" max="50000">
+                min="10" max="50000">
 
         </div>
-
-        <p class="mt-4 text-xs text-muted-foreground tracking-wide">
-            Minimum: ৳ 50 &nbsp;·&nbsp; Maximum: ৳ 50,000
-        </p>
     </div>
 
     <div>
@@ -67,8 +63,8 @@
 
     <!-- Action Button -->
     <div class="mt-5 flex gap-3 border-t border-border pt-4">
-        <button type="submit" {{ $is_btn_disable ? 'disabled' : '' }}
-            class="w-full rounded-2xl gradient-primary py-3.5 font-display text-sm font-semibold text-white transition-all  {{ $is_btn_disable ? 'opacity-50 cursor-not-allowed' : 'hover:scale-[1.01] cursor-pointer ' }}">Next
+        <button type="submit"
+            class="w-full rounded-2xl gradient-primary py-3.5 font-display text-sm font-semibold text-white transition-all  hover:scale-[1.01] cursor-pointer">Next
             <i class="fa fa-arrow-right ml-1.5"></i></button>
     </div>
 </form>

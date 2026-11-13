@@ -45,16 +45,6 @@ class AddBalancePage extends Component
     }
 
 
-    public function updatedAmount()
-    {
-        if($this->amount >= 50){
-            $this->is_btn_disable = false;
-        }else{
-            $this->is_btn_disable = true;
-        }
-    }
-
-
     public function rechargeAmount()
     {
         $this->step = 2;

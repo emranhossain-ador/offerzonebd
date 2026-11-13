@@ -16,7 +16,7 @@
     @livewireStyles
 
     <!-- OneSignal SDK -->
-    {{-- <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
     <script>
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         OneSignalDeferred.push(async function(OneSignal) {
@@ -35,7 +35,7 @@
             // Set tag indicating user is an admin
             OneSignal.User.addTag("role", "admin");
         });
-    </script> --}}
+    </script>
 
 </head>
 
