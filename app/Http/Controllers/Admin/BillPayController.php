@@ -53,6 +53,12 @@ class BillPayController extends Controller
 
         $billPayment = BillPayment::findOrFail($id);
 
+        if ($billPayment->status !== 'pending') {
+            return redirect()
+                ->route('admin.bill-payment-request')
+                ->with('error', 'Bill payment has already been processed.');
+        }
+
         $data = [
             'status' => 'success',
         ];
@@ -75,9 +81,16 @@ class BillPayController extends Controller
         }
 
         // Update bill payment
-        BillPayment::query()
+        $updated = BillPayment::query()
             ->where('id', $id)
+            ->where('status', 'pending')
             ->update($data);
+
+        if ($updated !== 1) {
+            return redirect()
+                ->route('admin.bill-payment-request')
+                ->with('error', 'Bill payment has already been processed.');
+        }
 
         // Get updated bill payment
         $billPayment = BillPayment::with('operator')
@@ -85,12 +98,12 @@ class BillPayController extends Controller
 
         // Send notification
         Notifications::create([
-            'title' => 'আপনার বিল পেমেন্ট সফল হয়েছে ✅',
+            'title' => 'বিল পেমেন্ট সফল হয়েছে',
             'user_id' => $billPayment->user_id,
             'service_id' => $billPayment->id,
             'type' => 'bill_payment',
-            'description' => 'আপনার ' . ($billPayment->amount ?? '') .
-                ' টাকা বিল পেমেন্ট সফল হয়েছে। অপারেটর: ' .
+            'description' => '৳' . number_format((float) ($billPayment->amount ?? 0), 2) .
+                ' বিল পেমেন্ট সফল হয়েছে। অপারেটর: ' .
                 ($billPayment->operator->title ?? 'N/A') .
                 ' • বিল নম্বর: ' . ($billPayment->bill_number ?? '') .
                 ' • মোবাইল নম্বর: ' . ($billPayment->mobile_number ?? '') .

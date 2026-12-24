@@ -97,7 +97,7 @@
                                     </div>
                                     <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
                                         <div class="h-full rounded-full bg-gradient-to-r from-violet-500 to-purple-500"
-                                            style="width:{{ ($product->total_sales / $totalOrders->count()) * 100 }}%">
+                                            style="width:{{ $totalOrders > 0 ? (($product->total_sales / $totalOrders) * 100) : 0 }}%">
                                         </div>
                                     </div>
                                 </div>

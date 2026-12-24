@@ -4,6 +4,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use App\Models\User;
 use App\Models\OrderList;
+use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 
 new class extends Component {
@@ -11,7 +12,11 @@ new class extends Component {
 
     public function customers()
     {
-        return User::where('role', 'user')->orderBy('id', 'desc')->paginate(100);
+        return User::query()
+            ->where('role', 'user')
+            ->withCount('OrderList')
+            ->orderBy('id', 'desc')
+            ->paginate(100);
     }
 
     public function changeStatus($id)
@@ -32,7 +37,8 @@ new class extends Component {
     public function forgetPassword($id)
     {
         $user = User::findOrFail($id);
-        $user->password = Hash::make('123456');
+        $temporaryPassword = Str::random(32);
+        $user->password = Hash::make($temporaryPassword);
         $user->save();
 
         $this->dispatch('popup-alert', title: 'Password reset successfully!');
@@ -62,7 +68,7 @@ new class extends Component {
             <tbody>
                 @foreach ($this->customers() as $key => $customer)
                     @php
-                        $customerOrder = OrderList::where('user_id', $customer->id)->count();
+                        $customerOrder = $customer->order_list_count;
                     @endphp
 
                     <!-- Example Row -->

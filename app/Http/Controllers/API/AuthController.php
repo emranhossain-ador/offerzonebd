@@ -13,11 +13,12 @@ class AuthController extends Controller
     {
 
         $validator = Validator::make($request->all(), [
-            'name' => 'required',
-            'email' => 'required|email|unique:users',
-            'username' => 'required|unique:users',
-            'password' => 'required|min:6',
-            'confirm_password' => 'required|same:password',
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
+            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[A-Za-z0-9_.-]+$/', 'unique:users,username'],
+            'password' => ['required', 'string', 'min:10', 'max:255'],
+            'confirm_password' => ['required', 'same:password'],
+            'phone' => ['nullable', 'regex:/^(013|017|018|016|014|019|015)[0-9]{8}$/'],
         ]);
 
         if ($validator->fails()) {
@@ -28,8 +29,16 @@ class AuthController extends Controller
             ], 422);
         }
 
-        // Here you would typically create the user
-        $user = User::create($request->all());
+        $user = User::create([
+            'name' => $validator->validated()['name'],
+            'email' => $validator->validated()['email'],
+            'username' => $validator->validated()['username'],
+            'password' => bcrypt($validator->validated()['password']),
+            'phone' => $validator->validated()['phone'] ?? null,
+            'role' => 'user',
+            'status' => 'active',
+            'balance' => 0,
+        ]);
 
         $response = [];
         $token = $user->createToken('auth-token')->plainTextToken;

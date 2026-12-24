@@ -24,8 +24,8 @@ new class extends Component {
     public function save()
     {
         $this->validate([
-            'title' => 'required',
-            'price' => 'required|numeric',
+            'title' => ['required', 'string', 'min:2', 'max:255'],
+            'price' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:99999999.99'],
         ]);
 
         $data = [

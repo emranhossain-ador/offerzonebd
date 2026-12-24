@@ -6,6 +6,7 @@ use App\Models\OrderList;
 use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 #[Title('My Orders')]
 #[Layout('layouts.user.user-app')]
@@ -28,12 +29,10 @@ class MyOrdersPage extends Component
     }
 
 
-    public function getMyOrders()
+    public function getMyOrders(): LengthAwarePaginator
     {
         return OrderList::query()
-        // ->when($this->package_type === 'regular', function ($query) {
-        //     return $query->where('package_type', 'regular');
-        // })
+            ->select(['id', 'order_id', 'user_id', 'sim_package_id', 'gaming_package_id', 'order_type', 'title', 'price', 'offer_number', 'operator', 'validity', 'package_type', 'package_category', 'game_name', 'player_id', 'status', 'created_at'])
         ->when($this->package_type === 'drive', function ($query) {
             return $query->where('package_type', 'drive');
         })
@@ -42,7 +41,7 @@ class MyOrdersPage extends Component
         })
         ->where('user_id', $this->user_id)
         ->latest()
-        ->get();
+        ->paginate(20);
     }
 
 
@@ -53,7 +52,10 @@ class MyOrdersPage extends Component
 
 
     public function orderDetailShow(int $id){
-        $order = OrderList::findOrFail($id);
+        $order = OrderList::query()
+            ->whereKey($id)
+            ->where('user_id', _auth()->id)
+            ->firstOrFail();
 
         if($order)
         {

@@ -17,7 +17,7 @@ new class extends Component {
 };
 ?>
 
-<a wire:poll.3s href="{{ route('notification-page', ['username' => _auth()->username]) }}"
+<a wire:poll.15s href="{{ route('notification-page', ['username' => _auth()->username]) }}"
     class="relative grid h-10 w-10 place-items-center rounded-xl border border-border bg-surface/60 text-foreground/80 transition hover:text-foreground hover:scale-105"
     wire:navigate>
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"

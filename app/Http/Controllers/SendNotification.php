@@ -25,11 +25,11 @@ class SendNotification extends Controller
             ], 500);
         }
 
-        $headings = $headings ?: ['en' => '🛍️ নতুন অর্ডার!'];
-        $contents = $contents ?: ['en' => 'একটি নতুন অর্ডার এসেছে, এখনই চেক করুন।'];
-        $url = $url ?: route('admin.orders');
+        $headings = is_array($headings) ? $headings : ['en' => 'New admin notification'];
+        $contents = is_array($contents) ? $contents : ['en' => 'A new request requires your attention.'];
+        $url = is_string($url) && filter_var($url, FILTER_VALIDATE_URL) ? $url : route('admin.orders');
 
-        $response = Http::withHeaders([
+        $response = Http::timeout(8)->connectTimeout(4)->withHeaders([
             'Authorization' => 'Basic ' . $restApiKey,
             'Content-Type' => 'application/json',
         ])->post('https://onesignal.com/api/v1/notifications', [
@@ -45,25 +45,33 @@ class SendNotification extends Controller
         ]);
 
         if ($response->failed()) {
-            \Log::error('OneSignal Notification Failed', [
+            \Log::warning('OneSignal notification delivery failed', [
                 'status' => $response->status(),
-                'body' => $response->json(),
+                'response_error' => data_get($response->json(), 'errors'),
+                'recipients' => data_get($response->json(), 'recipients'),
             ]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Notification failed to send.',
-                'error' => $response->json()
             ], $response->status());
         }
 
-        \Log::info('OneSignal Notification Sent Successfully', [
-            'body' => $response->json(),
+        $providerData = $response->json();
+
+        \Log::info('OneSignal notification accepted', [
+            'status' => $response->status(),
+            'id' => data_get($providerData, 'id'),
+            'recipients' => data_get($providerData, 'recipients'),
         ]);
 
         return response()->json([
             'success' => true,
             'message' => 'Notification sent successfully!',
-            'data' => $response->json()
+            'data' => [
+                'id' => data_get($providerData, 'id'),
+                'recipients' => data_get($providerData, 'recipients'),
+            ],
         ]);
     }
 }

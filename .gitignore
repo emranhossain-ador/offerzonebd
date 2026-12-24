@@ -26,3 +26,10 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /storage/app/firebase/*.json
+.wakatime-project
+/.agent/
+/.gemini/
+.env.example
+/deployment
+
+

@@ -13,18 +13,30 @@ new class extends Component {
     {
         // Handle order delivered logic
         $order = OrderList::find($id);
-        $order->status = 'delivered';
-        $order->save();
+
+        if (!$order || $order->status !== 'pending') {
+            return;
+        }
+
+        $updated = OrderList::whereKey($id)
+            ->where('status', 'pending')
+            ->update(['status' => 'delivered']);
+
+        if ($updated !== 1) {
+            return;
+        }
+
+        $order->refresh();
 
         if ($this->orderDetails->order_type == 'sim_package') {
-            $des = 'আপনার অর্ডারকৃত "- ' . $order->title . ' -" প্যাকেজটি সফলভাবে ডেলিভারি করা হয়েছে ✅। প্যাকেজটি আপনার দেওয়া "- ' . $order->offer_number . ' -" নম্বরে সফলভাবে অ্যাক্টিভ করা হয়েছে। অনুগ্রহ করে আপনার নম্বরটি চেক করুন।';
+            $des = 'আপনার "' . $order->title . '" প্যাকেজের অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে। প্যাকেজটি ' . $order->offer_number . ' নম্বরে অ্যাক্টিভ করা হয়েছে। অনুগ্রহ করে আপনার নম্বরটি চেক করুন।';
         } else {
-            $des = 'আপনার অর্ডারকৃত "- ' . $order->title . ' -" প্যাকেজটি সফলভাবে ডেলিভারি করা হয়েছে ✅। অনুগ্রহ করে চেক করুন।';
+            $des = 'আপনার "' . $order->title . '" প্যাকেজের অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে। অনুগ্রহ করে ডেলিভারি তথ্যটি চেক করুন।';
         }
 
         // Notification
         Notifications::create([
-            'title' => 'আপনার অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে ✅',
+            'title' => 'অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে',
             'user_id' => $order->user_id,
             'service_id' => $order->id,
             'type' => 'order',
@@ -43,18 +55,27 @@ new class extends Component {
 
         $order = OrderList::find($this->orderDetails->id);
 
-        User::where('id', $order->user_id)->increment('balance', $order->price);
+        if (!$order || $order->status !== 'pending') {
+            return;
+        }
 
-        $order->status = 'rejected';
-        $order->save();
+        $updated = OrderList::whereKey($order->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'rejected']);
+
+        if ($updated !== 1) {
+            return;
+        }
+
+        User::where('id', $order->user_id)->increment('balance', $order->price);
 
         // Notification
         Notifications::create([
-            'title' => 'আপনার অর্ডারটি রিজেক্ট করা হয়েছে ❌',
+            'title' => 'অর্ডারটি বাতিল করা হয়েছে',
             'user_id' => $order->user_id,
             'service_id' => $order->id,
             'type' => 'order',
-            'description' => 'আপনার অর্ডারকৃত ' . $order->title . ' প্যাকেজটি রিজেক্ট করা হয়েছে ❌। ' . $this->reject_reason,
+            'description' => 'আপনার "' . $order->title . '" প্যাকেজের অর্ডারটি বাতিল করা হয়েছে। ' . $this->reject_reason . ' ৳' . number_format((float) $order->price, 2) . ' আপনার ওয়ালেটে ফেরত দেওয়া হয়েছে।',
             'is_seen' => false,
         ]);
 

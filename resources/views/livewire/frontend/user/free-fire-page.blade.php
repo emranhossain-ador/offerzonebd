@@ -326,7 +326,7 @@
                     <i class="ri-arrow-left-line font-black!"></i>
                     <span>Back</span>
                 </button>
-                <button type="button" wire:click="confirmPurchase"
+                <button type="button" wire:click="confirmPurchase" wire:loading.attr="disabled" wire:target="confirmPurchase"
                     class="flex items-center justify-center gap-2 w-full rounded-md gradient-bg px-2 md:px-5 py-3 text-sm font-bold text-primary-foreground shadow-md transition-transform opacity-100 cursor-pointer hover:scale-[1.02] ">
                     <span>Confirm Purchase</span>
                     <i class="ri-arrow-right-line font-black!"></i>

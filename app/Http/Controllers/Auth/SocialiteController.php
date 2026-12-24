@@ -29,6 +29,12 @@ class SocialiteController extends Controller
                     ->with('error', 'Google account has no email address.');
             }
 
+            $googleEmailVerified = data_get($googleUser, 'user.email_verified', null);
+            if ($googleEmailVerified === false) {
+                return redirect()->route('login')
+                    ->with('error', 'Google account email is not verified.');
+            }
+
             // 1. Try to find the user by google_id
             $user = User::where('google_id', $googleUser->id)->first();
 
@@ -51,6 +57,10 @@ class SocialiteController extends Controller
             
 
             if ($user) {
+                if ($user->status !== 'active') {
+                    return redirect()->route('login')->with('error', 'This account is inactive.');
+                }
+
                 Auth::login($user, true);
                 return redirect()->route('user.home', ['username' => $user->username]);
             } else {
@@ -60,7 +70,7 @@ class SocialiteController extends Controller
                     'email' => $googleUser->email,
                     'username' => $this->_username($googleUser->name),
                     'google_id' => $googleUser->id,
-                    'password' => Hash::make('123456'),
+                    'password' => Hash::make(Str::random(64)),
                     'email_verified_at' => now(),
                     'status' => 'active',
                     'role' => 'user',

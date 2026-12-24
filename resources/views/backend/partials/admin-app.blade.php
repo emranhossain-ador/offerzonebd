@@ -3,7 +3,15 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="application-name" content="Offer Zone BD">
+    <meta name="apple-mobile-web-app-title" content="OfferZone">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
+    <link rel="apple-touch-icon" href="{{ asset('assets/images/logo-192.png') }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="shortcut icon" href="{{ asset('assets/images/logo.png') }}" type="image/x-icon">
 
@@ -28,11 +36,8 @@
                 },
             });
 
-            if (!OneSignal.Notifications.permission) {
-                await OneSignal.Notifications.requestPermission();
-            }
-
-            // Set tag indicating user is an admin
+            // Request permission only after an explicit user action; do not prompt automatically.
+            // Set tag indicating user is an admin.
             OneSignal.User.addTag("role", "admin");
         });
     </script>

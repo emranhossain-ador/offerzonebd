@@ -68,57 +68,82 @@ class BillPaymentPage extends Component
     public function billPayment()
     {
         $this->validate([
-            'selectedOperatorId' => 'required',
-            'bill_number' => 'required',
-            'bill_amount' => 'required',
-            'mobile_number' => 'required',
-            'month' => 'required',
-            'note' => 'nullable',
+            'selectedOperatorId' => ['required', 'integer', 'exists:bill_operators,id,status,active'],
+            'bill_number' => ['required', 'string', 'regex:/^[A-Za-z0-9 -]{3,50}$/'],
+            'bill_amount' => ['required', 'numeric', 'decimal:0,2', 'min:1', 'max:99999999.99'],
+            'mobile_number' => ['required', 'regex:/^(013|017|018|016|014|019|015)[0-9]{8}$/'],
+            'month' => ['required', 'string', 'max:20'],
+            'note' => ['nullable', 'string', 'max:500'],
         ]);
 
-        if(_auth()->balance < $this->bill_amount){
-            return $this->addError('bill_amount', 'Low balance');
+        $insert = null;
+
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use (&$insert) {
+                $account = User::whereKey(_auth()->id)->lockForUpdate()->firstOrFail();
+
+                if ((float) $account->balance < (float) $this->bill_amount) {
+                    throw new \RuntimeException('Insufficient Balance');
+                }
+
+                $balanceBefore = (float) $account->balance;
+                $account->decrement('balance', $this->bill_amount);
+
+                $insert = BillPayment::create([
+                    'user_id' => $account->id,
+                    'operator_id' => $this->selectedOperatorId,
+                    'bill_number' => $this->bill_number,
+                    'amount' => $this->bill_amount,
+                    'mobile_number' => $this->mobile_number,
+                    'month' => $this->month,
+                    'note' => $this->note,
+                ]);
+
+                Transactions::create([
+                    'user_id' => $account->id,
+                    'service_id' => $insert->id,
+                    'type' => 'bill_payment',
+                    'balance_before' => $balanceBefore,
+                    'balance_after' => $balanceBefore - (float) $this->bill_amount,
+                ]);
+
+                Notifications::create([
+                    'title' => 'Bill payment request submitted',
+                    'user_id' => $account->id,
+                    'service_id' => $insert->id,
+                    'type' => 'bill_payment',
+                    'role' => 'admin',
+                    'is_seen' => false,
+                ]);
+            });
+        } catch (\RuntimeException $exception) {
+            if ($exception->getMessage() === 'Insufficient Balance') {
+                $account = User::whereKey(_auth()->id)->first();
+                $requiredAmount = max(0, (float) $this->bill_amount - (float) ($account->balance ?? 0));
+
+                $this->dispatch('insufficient-balance-alert',
+                    title: 'Insufficient Wallet Balance',
+                    message: 'Your wallet balance is insufficient to submit this bill payment. Please add funds and try again.',
+                    currentBalance: number_format((float) ($account->balance ?? 0), 2),
+                    packagePrice: number_format((float) $this->bill_amount, 2),
+                    requiredAmount: number_format($requiredAmount, 2),
+                    addBalanceUrl: route('add-balance', ['username' => $this->username])
+                );
+
+                return;
+            }
+
+            throw $exception;
         }
-
-
-        User::query()->where('id', _auth()->id)->where('username', $this->username)->decrement('balance', $this->bill_amount);
-
-
-        $insert = BillPayment::create([
-            'user_id' => _auth()->id,
-            'operator_id' => $this->selectedOperatorId,
-            'bill_number' => $this->bill_number,
-            'amount' => $this->bill_amount,
-            'mobile_number' => $this->mobile_number,
-            'month' => $this->month,
-            'note' => $this->note,
-        ]);
 
         if($insert)
         {
-            //Add Transactions data
-            $transactionData = Transactions::create([
-                'user_id' => _auth()->id,
-                'service_id' => $insert->id,
-                'type' => 'bill_payment',
-                'balance_before' => _auth()->balance + $this->bill_amount,
-                'balance_after' => _auth()->balance,
-            ]);
-
-            Notifications::create([
-                'title' => 'Bill Payment Request',
-                'user_id' => _auth()->id,
-                'service_id' => $insert->id,
-                'type' => 'bill_payment',
-                'role' => 'admin',
-                'is_seen' => false,
-            ]);
 
 
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
-                    ['en' => '🧾 New Bill Payment Request!'],
-                    ['en' => '💰 ৳' . $this->bill_amount . ' টাকার Bill Payment Request এসেছে। দ্রুত Request টি যাচাই করুন।'],
+                    ['en' => 'New bill payment request'],
+                    ['en' => 'A bill payment request of ৳' . number_format((float) $this->bill_amount, 2) . ' requires review.'],
                     route('admin.bill-payment-request')
                 );
             } catch (\Exception $e) {
@@ -126,10 +151,7 @@ class BillPaymentPage extends Component
             }
 
 
-            if($transactionData)
-            {
-                return redirect(route('user.home', ['username' => $this->username]))->with('success', 'Bill Pay submit successfully');
-            }
+            return redirect(route('user.home', ['username' => $this->username]))->with('success', 'Bill payment request submitted successfully.');
         }else{
             session()->flash('error', 'Something went wrong');
         }

@@ -21,7 +21,10 @@ new class extends Component {
 
     public function mount()
     {
-        $this->totalOrders = OrderList::all();
+        $this->totalOrders = (object) [
+            'count' => OrderList::count(),
+            'delivered_revenue' => OrderList::where('status', 'delivered')->sum('price'),
+        ];
         $this->todayOrders = OrderList::whereDate('created_at', today())->count();
         $this->activeCustomers = OrderList::where('status', 'delivered')->distinct('user_id')->count('user_id');
 
@@ -120,7 +123,7 @@ new class extends Component {
             <div class="min-w-0">
                 <p class="truncate text-sm font-medium text-muted-foreground">Total Sell</p>
                 <p class="whitespace-nowrap font-display text-xl font-bold tracking-tight text-emerald-600">৳
-                    {{ number_format($totalOrders->sum('price'), 2) }}
+                    {{ number_format($totalOrders->delivered_revenue, 2) }}
                 </p>
             </div>
         </div>

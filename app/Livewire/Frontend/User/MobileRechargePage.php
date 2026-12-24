@@ -90,52 +90,78 @@ class MobileRechargePage extends Component
         ]);
 
 
-        User::query()->where('id', _auth()->id)->where('username', $this->username)->decrement('balance', $validated['amount']);
+        $insert = null;
 
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use (&$insert, $validated) {
+                $account = User::whereKey(_auth()->id)->lockForUpdate()->firstOrFail();
 
-        $insert = MobileRecharge::create([
-            'user_id' => _auth()->id,
-            'mobile_number' => $validated['mobile_number'],
-            'amount' => $validated['amount'],
-            'operator' => $this->operator ?: null,
-        ]);
+                if ((float) $account->balance < (float) $validated['amount']) {
+                    throw new \RuntimeException('Insufficient Balance');
+                }
+
+                $balanceBefore = (float) $account->balance;
+                $account->decrement('balance', $validated['amount']);
+
+                $insert = MobileRecharge::create([
+                    'user_id' => $account->id,
+                    'mobile_number' => $validated['mobile_number'],
+                    'amount' => $validated['amount'],
+                    'operator' => $this->operator ?: null,
+                ]);
+
+                Transactions::create([
+                    'user_id' => $account->id,
+                    'service_id' => $insert->id,
+                    'type' => 'recharge',
+                    'balance_before' => $balanceBefore,
+                    'balance_after' => $balanceBefore - (float) $validated['amount'],
+                ]);
+
+                Notifications::create([
+                    'title' => 'Mobile recharge request submitted',
+                    'user_id' => $account->id,
+                    'service_id' => $insert->id,
+                    'type' => 'recharge',
+                    'role' => 'admin',
+                    'is_seen' => false,
+                ]);
+            });
+        } catch (\RuntimeException $exception) {
+            if ($exception->getMessage() === 'Insufficient Balance') {
+                $account = User::whereKey(_auth()->id)->first();
+                $requiredAmount = max(0, (float) $validated['amount'] - (float) ($account->balance ?? 0));
+
+                $this->dispatch('insufficient-balance-alert',
+                    title: 'Insufficient Wallet Balance',
+                    message: 'Your wallet balance is insufficient to submit this recharge. Please add funds and try again.',
+                    currentBalance: number_format((float) ($account->balance ?? 0), 2),
+                    packagePrice: number_format((float) $validated['amount'], 2),
+                    requiredAmount: number_format($requiredAmount, 2),
+                    addBalanceUrl: route('add-balance', ['username' => $this->username])
+                );
+
+                return;
+            }
+
+            throw $exception;
+        }
 
         if($insert)
         {
-            //Add Transactions data
-            $transactionData = Transactions::create([
-                'user_id' => _auth()->id,
-                'service_id' => $insert->id,
-                'type' => 'recharge',
-                'balance_before' => _auth()->balance + $validated['amount'],
-                'balance_after' => _auth()->balance,
-            ]);
-
-            Notifications::create([
-                'title' => 'Mobile Recharge Request',
-                'user_id' => _auth()->id,
-                'service_id' => $insert->id,
-                'type' => 'recharge',
-                'role' => 'admin',
-                'is_seen' => false,
-            ]);
 
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
-                    ['en' => '📱 New Mobile Recharge Request!'],
-                    ['en' => '💰 ৳' . $validated['amount'] . ' টাকার একটি Mobile Recharge Request এসেছে। দ্রুত Request টি চেক করুন।'],
+                    ['en' => 'New mobile recharge request'],
+                    ['en' => 'A mobile recharge request of ৳' . number_format((float) $validated['amount'], 2) . ' requires review.'],
                     route('admin.mobile-recharge-request')
                 );
             } catch (\Exception $e) {
                 \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
             }
 
-            if($transactionData)
-            {
-                
-                session()->flash('success', 'Recharge submit successfully');
-                return redirect(route('user.home', ['username' => $this->username]));
-            }
+            session()->flash('success', 'Mobile recharge request submitted successfully.');
+            return redirect(route('user.home', ['username' => $this->username]));
 
         }
     }

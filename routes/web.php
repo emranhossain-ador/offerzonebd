@@ -37,48 +37,12 @@ use Illuminate\Support\Facades\Route;
 
 
 
-Route::get('/emran-test', function () {
-
-    Artisan::call('migrate', ['--force' => true]);
-    Artisan::call('db:seed', ['--force' => true]);
-
-    return redirect()->route('home');
-});
 
 
 
 
-Route::get('/clear-cache', function () {
 
 
-    $results = [];
-
-    // Clear application cache
-    Artisan::call('cache:clear');
-    $results[] = '✅ Application cache cleared';
-
-    // Clear config cache
-    Artisan::call('config:clear');
-    $results[] = '✅ Config cache cleared';
-
-    // Clear route cache
-    Artisan::call('route:clear');
-    $results[] = '✅ Route cache cleared';
-
-    // Clear view cache
-    Artisan::call('view:clear');
-    $results[] = '✅ View cache cleared';
-
-    // Clear compiled classes
-    Artisan::call('clear-compiled');
-    $results[] = '✅ Compiled classes cleared';
-
-    // Optimize autoloader (optional, uncomment if needed)
-    // exec('composer dump-autoload');
-    // $results[] = '✅ Autoloader optimized';
-
-    return '<pre>' . implode("\n", $results) . '</pre>';
-});
 
 
 
@@ -93,7 +57,7 @@ Route::livewire('/register', RegistrationPage::class)->name('register');
 
 
 // Is User Login Area
-Route::middleware(['auth','user'])->where(['role' => '^(?!admin|livewire|livewire-).*$'])->group(function (){
+Route::middleware(['auth','user','username.owner'])->where(['role' => '^(?!admin|livewire|livewire-).*$'])->group(function (){
 
     Route::livewire('/{username}', UserHome::class)->name('user.home');
     Route::livewire('/{username}/transactions', TransactionPage::class)->name('transactions');

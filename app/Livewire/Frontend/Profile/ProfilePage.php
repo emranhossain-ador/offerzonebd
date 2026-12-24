@@ -34,9 +34,9 @@ class ProfilePage extends Component
     public function updateProfile()
     {
         $this->validate([
-            'name' => 'required|string|min:2|max:255',
-            'email' => 'required|email|unique:users,email,' . _auth()->id,
-            'phone' => 'nullable|string|min:11|max:11',
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email,' . _auth()->id],
+            'phone' => ['nullable', 'regex:/^(013|017|018|016|014|019|015)[0-9]{8}$/'],
         ]);
 
         $user = User::find(_auth()->id);

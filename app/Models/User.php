@@ -58,7 +58,8 @@ class User extends Authenticatable
     }
 
 
-    public function OrderList(){
+    public function OrderList()
+    {
         return $this->hasMany(OrderList::class, 'user_id');
     }
 

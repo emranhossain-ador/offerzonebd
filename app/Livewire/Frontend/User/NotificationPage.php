@@ -3,7 +3,7 @@
 namespace App\Livewire\Frontend\User;
 
 use App\Models\Notifications;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -26,13 +26,14 @@ class NotificationPage extends Component
     /**
      * Get User notifications.
      */
-    public function getNotificationsProperty(): Collection
+    public function getNotificationsProperty(): LengthAwarePaginator
     {
         return Notifications::query()
+                ->select(['id', 'title', 'user_id', 'service_id', 'role', 'type', 'description', 'is_seen', 'created_at'])
                 ->where('user_id', _auth()->id)
                 ->where('role', 'user')
                 ->latest()
-                ->get();
+                ->paginate(20);
     }
 
 

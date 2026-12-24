@@ -3,7 +3,7 @@
 namespace App\Livewire\Frontend\User;
 
 use App\Models\Transactions;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Livewire\Component;
 
 use Livewire\Attributes\Title;
@@ -23,9 +23,13 @@ class TransactionPage extends Component
         $this->username = $username;
     }
 
-    public function getTransactionsProperty(): Collection
+    public function getTransactionsProperty(): LengthAwarePaginator
     {
-        return Transactions::orderBy('id', 'desc')->where('user_id', _auth()->id)->get();
+        return Transactions::query()
+            ->select(['id', 'user_id', 'service_id', 'type', 'balance_before', 'balance_after', 'status', 'created_at'])
+            ->where('user_id', _auth()->id)
+            ->orderByDesc('id')
+            ->paginate(30);
     }
 
 

@@ -1,6 +1,7 @@
 <?php
 
 use Livewire\Component;
+use Illuminate\Validation\Rule;
 use App\Models\SimPackages;
 
 new class extends Component {
@@ -39,12 +40,12 @@ new class extends Component {
     public function save()
     {
         $validation = [
-            'operator' => 'required',
-            'type' => 'required',
-            'title' => 'required',
-            'price' => 'required',
-            'validity' => 'required',
-            'package_type' => 'required',
+            'operator' => ['required', Rule::in(['gp', 'robi', 'airtel', 'bl', 'teletalk'])],
+            'type' => ['required', Rule::in(['internet', 'minute', 'bundle'])],
+            'title' => ['required', 'string', 'min:2', 'max:255'],
+            'price' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:99999999.99'],
+            'validity' => ['required', 'integer', 'min:1', 'max:3650'],
+            'package_type' => ['required', Rule::in(['regular', 'drive'])],
         ];
 
         $this->validate($validation);

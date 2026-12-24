@@ -26,12 +26,12 @@ class ChangePassword extends Component
     public function changePassword()
     {
         $this->validate([
-            'current_password' => 'required',
-            'new_password' => 'required|min:6',
-            'confirm_password' => 'required|same:new_password',
+            'current_password' => ['required', 'string'],
+            'new_password' => ['required', 'string', 'min:10', 'max:255'],
+            'confirm_password' => ['required', 'string', 'same:new_password'],
         ]);
 
-        $user = User::where('username', $this->username)->first();
+        $user = User::whereKey(_auth()->id)->first();
 
         if (!$user) {
             session()->flash('error', 'User not found');

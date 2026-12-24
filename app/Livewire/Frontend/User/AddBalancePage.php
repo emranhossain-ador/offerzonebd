@@ -76,7 +76,9 @@ class AddBalancePage extends Component
     public function paymentMethod(string $title, string $id, int $step)
     {
 
-        $method = PaymentMethod::where('id', $id)->first();
+        $method = PaymentMethod::whereKey($id)
+            ->where('status', 'active')
+            ->firstOrFail();
 
         $this->pay_method_id = $method->id;
         $this->pay_method_name = $method->name;
@@ -99,7 +101,9 @@ class AddBalancePage extends Component
     {
         // 1. Validation
         $this->validate([
-            'trx_id' => 'required',
+            'trx_id' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{6,100}$/'],
+            'amount' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'pay_method_id' => ['required', 'integer', 'exists:payment_methods,id,status,active'],
         ]);
 
         $insert = AddBalance::create([
@@ -120,7 +124,7 @@ class AddBalancePage extends Component
             ]);
 
             Notifications::create([
-                'title' => 'Add Balance Request',
+                'title' => 'Wallet balance request submitted',
                 'user_id' => _auth()->id,
                 'service_id' => $insert->id,
                 'type' => 'deposit',
@@ -131,8 +135,8 @@ class AddBalancePage extends Component
 
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
-                    ['en' => '💰 New Balance Add Request!'],
-                    ['en' => '💳 ৳' . $this->amount . ' টাকার Balance Add Request এসেছে। দ্রুত Request টি যাচাই করুন।'],
+                    ['en' => 'New wallet balance request'],
+                    ['en' => 'A wallet recharge request of ৳' . number_format((float) $this->amount, 2) . ' requires review.'],
                     route('admin.add-balance')
                 );
             } catch (\Exception $e) {
@@ -142,7 +146,7 @@ class AddBalancePage extends Component
 
             if($transactionData){
                 
-                session()->flash('success', 'Request submit successful');
+                session()->flash('success', 'Wallet balance request submitted successfully.');
                 return redirect(route('user.home', ['username' => $this->username]));
             }
 

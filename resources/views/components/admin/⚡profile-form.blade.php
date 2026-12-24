@@ -40,10 +40,11 @@ new class extends Component
     public function profileUpdate()
     {
         $this->validate([
-            'name' => 'required',
-            'username' => ['required', Rule::unique('users', 'username')->ignore(_auth()->id)],
-            'email' => ['required', Rule::unique('users', 'email')->ignore(_auth()->id)],
-            'photo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp',
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[A-Za-z0-9_.-]+$/', Rule::unique('users', 'username')->ignore(_auth()->id)],
+            'email' => ['required', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore(_auth()->id)],
+            'phone' => ['nullable', 'regex:/^(013|017|018|016|014|019|015)[0-9]{8}$/'],
+            'photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048', 'dimensions:max_width=2000,max_height=2000'],
         ]);
 
         $data = [

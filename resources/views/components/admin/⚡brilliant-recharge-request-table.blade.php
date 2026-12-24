@@ -25,9 +25,14 @@ new class extends Component {
     public function statusChange($id, $status)
     {
         $recharge = BrilliantRecharge::find($id);
-        if ($recharge) {
-            $recharge->status = $status;
-            $recharge->save();
+        if ($recharge && $recharge->status === 'pending' && in_array($status, ['success', 'rejected'], true)) {
+            $updated = BrilliantRecharge::whereKey($recharge->id)
+                ->where('status', 'pending')
+                ->update(['status' => $status]);
+
+            if ($updated !== 1) {
+                return;
+            }
 
             if ($status == 'rejected') {
                 User::where('id', $recharge->user_id)->increment('balance', $recharge->amount);
@@ -35,16 +40,18 @@ new class extends Component {
 
             // Notification
             Notifications::create([
-                'title' => $status == 'success' ? 'আপনার ব্রিলিয়ান্ট রিচার্জ রিকোয়েস্টটি সফল করা হয়েছে ✅' : 'আপনার ব্রিলিয়ান্ট রিচার্জ রিকোয়েস্টটি রিজেক্ট করা হয়েছে ❌',
+                'title' => $status == 'success' ? 'ব্রিলিয়ান্ট রিচার্জ সফল হয়েছে' : 'ব্রিলিয়ান্ট রিচার্জ রিকোয়েস্টটি বাতিল হয়েছে',
                 'user_id' => $recharge->user_id,
                 'service_id' => $recharge->id,
                 'type' => 'brilliant_recharge',
-                'description' => $status == 'success' ? 'আপনার ৳' . $recharge->amount . ' ব্রিলিয়ান্ট রিচার্জ সফল হয়েছে। রিচার্জটি আপনার দেওয়া নম্বর ' . $recharge->brilliant_number . '-এ সম্পন্ন হয়েছে। অনুগ্রহ করে নম্বরটি চেক করুন।' : 'আপনার ৳' . $recharge->amount . ' ব্রিলিয়ান্ট রিচার্জ রিকোয়েস্টটি রিজেক্ট করা হয়েছে। অনুগ্রহ করে আপনার দেওয়া নম্বর ' . $recharge->brilliant_number . ' এবং রিচার্জের তথ্য যাচাই করে পুনরায় চেষ্টা করুন। ❌',
+                'description' => $status == 'success'
+                    ? '৳' . number_format((float) $recharge->amount, 2) . ' ব্রিলিয়ান্ট রিচার্জ সফলভাবে ' . $recharge->brilliant_number . ' নম্বরে সম্পন্ন হয়েছে।'
+                    : '৳' . number_format((float) $recharge->amount, 2) . ' ব্রিলিয়ান্ট রিচার্জ রিকোয়েস্টটি বাতিল করা হয়েছে। ' . $recharge->brilliant_number . ' নম্বরটি যাচাই করে পুনরায় চেষ্টা করুন।',
                 'is_seen' => false,
             ]);
 
             $this->dispatch('refresh-table');
-            session()->flash('success', 'Status updated successfully.');
+            session()->flash('success', 'Recharge status updated successfully.');
         }
     }
 };

@@ -2,13 +2,36 @@
 
 use Livewire\Component;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
 
 new class extends Component {
     #[On('deleteData')]
     public function deleteData($id, $table)
     {
-        DB::table($table)->where('id', $id)->delete();
+        if (!Auth::check() || Auth::user()->role !== 'admin') {
+            abort(401, 'Unauthorized action.');
+        }
+
+        $allowedTables = [
+            'sim_packages',
+            'gaming_packages',
+            'order_lists',
+            'payment_methods',
+            'bill_payments',
+            'mobile_recharges',
+            'brilliant_recharges',
+        ];
+
+        if (!is_string($table) || !in_array($table, $allowedTables, true)) {
+            abort(403, 'Table deletion is not allowed.');
+        }
+
+        if (!is_numeric($id) || (int) $id < 1) {
+            abort(422, 'Invalid record id.');
+        }
+
+        DB::table($table)->where('id', (int) $id)->delete();
         $this->dispatch('refresh-table');
     }
 };
@@ -62,8 +85,15 @@ new class extends Component {
 
     <script>
         // Livewire Alert show function
-        window.addEventListener('success-toast', (event) => {
-            _msg(event.detail.status, event.detail.title);
+        const showLivewireMessage = (event) => {
+            const data = Array.isArray(event) ? event[0] : event;
+            _msg(data.status || 'success', data.title || 'Operation successful');
+        };
+
+        window.addEventListener('success-toast', showLivewireMessage);
+
+        document.addEventListener('livewire:init', () => {
+            Livewire.on('success-toast', showLivewireMessage);
         });
 
 
@@ -88,13 +118,15 @@ new class extends Component {
                     <span>
                         ${icon}
                     </span>
-                    <span>${message}</span>
+                    <span class="toast-message"></span>
                 </div>
                 <span class="cursor-pointer font-black text-xl text-white p-1 m-1 hover:text-white/80 transition-all closeToast"><i class="ri-close-fill"></i></span>
                 <div class="absolute bottom-0 left-0 h-1.5 inline-block w-full bg-white/60">
                     <div class="h-full bg-white rounded-full progress-bar"></div>
                 </div>
             `;
+
+            toast.querySelector('.toast-message').textContent = String(message ?? 'Operation successful');
 
             document.body.appendChild(toast);
 

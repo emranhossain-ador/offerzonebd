@@ -179,6 +179,11 @@
                 </button>
             @endforeach
 
+            @if ($orders->hasPages())
+                <div class="px-2 pt-2">
+                    {{ $orders->links() }}
+                </div>
+            @endif
 
         </div>
 

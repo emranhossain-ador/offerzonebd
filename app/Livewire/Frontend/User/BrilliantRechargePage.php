@@ -59,46 +59,75 @@ class BrilliantRechargePage extends Component
     public function brilliantRecharge()
     {
         $validated = $this->validate([
-            'brilliant_number' => ['required'],
+            'brilliant_number' => ['required', 'string', 'regex:/^[A-Za-z0-9 -]{3,50}$/'],
             'amount' => ['required', 'integer', 'min:20', 'max:'. _auth()->balance],
         ]);
 
 
-        User::query()->where('id', _auth()->id)->where('username', $this->username)->decrement('balance', $validated['amount']);
+        $insert = null;
 
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use (&$insert, $validated) {
+                $account = User::whereKey(_auth()->id)->lockForUpdate()->firstOrFail();
 
-        $insert = BrilliantRecharge::create([
-            'user_id' => _auth()->id,
-            'brilliant_number' => $validated['brilliant_number'],
-            'amount' => $validated['amount'],
-        ]);
+                if ((float) $account->balance < (float) $validated['amount']) {
+                    throw new \RuntimeException('Insufficient Balance');
+                }
 
+                $balanceBefore = (float) $account->balance;
+                $account->decrement('balance', $validated['amount']);
+
+                $insert = BrilliantRecharge::create([
+                    'user_id' => $account->id,
+                    'brilliant_number' => $validated['brilliant_number'],
+                    'amount' => $validated['amount'],
+                ]);
+
+                Transactions::create([
+                    'user_id' => $account->id,
+                    'service_id' => $insert->id,
+                    'type' => 'brilliant_recharge',
+                    'balance_before' => $balanceBefore,
+                    'balance_after' => $balanceBefore - (float) $validated['amount'],
+                ]);
+
+                Notifications::create([
+                    'title' => 'Brilliant recharge request submitted',
+                    'user_id' => $account->id,
+                    'service_id' => $insert->id,
+                    'type' => 'brilliant_recharge',
+                    'role' => 'admin',
+                    'is_seen' => false,
+                ]);
+            });
+        } catch (\RuntimeException $exception) {
+            if ($exception->getMessage() === 'Insufficient Balance') {
+                $account = User::whereKey(_auth()->id)->first();
+                $requiredAmount = max(0, (float) $validated['amount'] - (float) ($account->balance ?? 0));
+
+                $this->dispatch('insufficient-balance-alert',
+                    title: 'Insufficient Wallet Balance',
+                    message: 'Your wallet balance is insufficient to submit this recharge. Please add funds and try again.',
+                    currentBalance: number_format((float) ($account->balance ?? 0), 2),
+                    packagePrice: number_format((float) $validated['amount'], 2),
+                    requiredAmount: number_format($requiredAmount, 2),
+                    addBalanceUrl: route('add-balance', ['username' => $this->username])
+                );
+
+                return;
+            }
+
+            throw $exception;
+        }
 
         if($insert)
         {
-            //Add Transactions data
-            $transactionData = Transactions::create([
-                'user_id' => _auth()->id,
-                'service_id' => $insert->id,
-                'type' => 'brilliant_recharge',
-                'balance_before' => _auth()->balance + $validated['amount'],
-                'balance_after' => _auth()->balance,
-            ]);
-
-            Notifications::create([
-                'title' => 'Brilliant Recharge Request',
-                'user_id' => _auth()->id,
-                'service_id' => $insert->id,
-                'type' => 'brilliant_recharge',
-                'role' => 'admin',
-                'is_seen' => false,
-            ]);
 
 
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
-                    ['en' => '⚡ New Brilliant Recharge Request!'],
-                    ['en' => '💰 ৳' . $validated['amount'] . ' টাকার Brilliant Recharge Request এসেছে। দ্রুত Request টি যাচাই করুন।'],
+                    ['en' => 'New Brilliant recharge request'],
+                    ['en' => 'A Brilliant recharge request of ৳' . number_format((float) $validated['amount'], 2) . ' requires review.'],
                     route('admin.brilliant-recharge-request')
                 );
             } catch (\Exception $e) {
@@ -106,10 +135,7 @@ class BrilliantRechargePage extends Component
             }
 
 
-            if($transactionData)
-            {
-                return redirect(route('user.home', ['username' => $this->username]))->with('success', 'Brilliant Recharge submit successfully');
-            }
+            return redirect(route('user.home', ['username' => $this->username]))->with('success', 'Brilliant recharge request submitted successfully.');
 
         }
     }

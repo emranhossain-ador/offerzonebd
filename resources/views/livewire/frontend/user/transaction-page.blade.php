@@ -276,6 +276,12 @@
 
         @endforeach
 
+        @if ($transactions->hasPages())
+            <div class="pt-2">
+                {{ $transactions->links() }}
+            </div>
+        @endif
+
     </main>
 
 

@@ -63,6 +63,40 @@ document.addEventListener('livewire:init', () => {
         }, 3500);
     });
 
+    Livewire.on('insufficient-balance-alert', (event) => {
+        const data = Array.isArray(event) ? event[0] : event;
+        Swal.fire({
+            title: data.title || 'Insufficient Wallet Balance',
+            html:
+                `<div class="text-left"><p>${data.message || 'Your wallet balance is insufficient.'}</p>` +
+                `<div class="mt-3 rounded-lg bg-gray-100 p-3 text-sm"><div class="flex justify-between"><span>Current Balance</span><strong>৳${data.currentBalance}</strong></div>` +
+                `<div class="flex justify-between"><span>Package Price</span><strong>৳${data.packagePrice}</strong></div>` +
+                `<div class="flex justify-between text-red-500"><span>Required Additional Balance</span><strong>৳${data.requiredAmount}</strong></div></div></div>`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Add Balance',
+            cancelButtonText: 'Cancel',
+        }).then((result) => {
+            if (result.isConfirmed && data.addBalanceUrl) {
+                window.location.href = data.addBalanceUrl;
+            }
+        });
+    });
+
+    // Livewire Event: Success Toast Alert
+    Livewire.on('success-toast', (event) => {
+        const data = Array.isArray(event) ? event[0] : event;
+        Swal.fire({
+            toast: true,
+            position: 'top',
+            icon: data.status || 'success',
+            title: data.title || 'Operation successful',
+            showConfirmButton: false,
+            timer: 4000,
+            timerProgressBar: true,
+        });
+    });
+
     // Livewire Event: Popup Toast Alert
     Livewire.on('popup-alert', (event) => {
         const data = Array.isArray(event) ? event[0] : event;

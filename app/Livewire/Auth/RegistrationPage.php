@@ -25,18 +25,19 @@ class RegistrationPage extends Component
     {
         // Registration logic here
         $validated = $this->validate([
-            'name' => 'required|string|max:255',
-            'username' => 'required|string|unique:users,username',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6',
-            'password_confirmation' => 'required|string|same:password',
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[A-Za-z0-9_.-]+$/', 'unique:users,username'],
+            'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
+            'phone' => ['nullable', 'regex:/^(013|017|018|016|014|019|015)[0-9]{8}$/'],
+            'password' => ['required', 'string', 'min:10', 'max:255'],
+            'password_confirmation' => ['required', 'string', 'same:password'],
         ]);
 
         $user = User::create([
             'name' => $validated['name'],
             'username' => $validated['username'],
             'email' => $validated['email'],
-            'phone' => $this->phone,
+            'phone' => $validated['phone'] ?? null,
             'password' => Hash::make($validated['password']),
         ]);
 

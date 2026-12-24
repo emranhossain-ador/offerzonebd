@@ -6,14 +6,20 @@ use App\Models\Notifications;
 new class extends Component {
     public function notification()
     {
-        return Notifications::query()->where('role', 'admin')->where('is_seen', false)->orderBy('id', 'desc')->get();
+        return Notifications::query()
+            ->select(['id', 'title', 'user_id', 'service_id', 'role', 'type', 'description', 'is_seen', 'created_at'])
+            ->where('role', 'admin')
+            ->where('is_seen', false)
+            ->orderByDesc('id')
+            ->limit(30)
+            ->get();
     }
 };
 ?>
 
 <div>
 
-    <div wire:poll.3s class="relative" x-data="{ dropdownOpen: false }" @click.outside="dropdownOpen = false">
+    <div wire:poll.15s class="relative" x-data="{ dropdownOpen: false }" @click.outside="dropdownOpen = false">
         <button
             class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border dark:bg-background bg-white text-primary text-lg group"
             @click.prevent="dropdownOpen = ! dropdownOpen;">

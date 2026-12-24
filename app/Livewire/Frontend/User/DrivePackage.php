@@ -111,45 +111,106 @@ class DrivePackage extends Component
         $order_id = $this->_orderId();
         $user = _auth();
 
-        if($user->balance < $this->selectedpackage->price){
-            session()->flash('error', 'Insufficient Balance');
-            return redirect()->route('add-balance', ['username' => $this->username]);   
+        if (!$this->selectedpackage?->id) {
+            session()->flash('error', 'Invalid package selection');
+            return redirect()->route('user.home', ['username' => $this->username]);
         }
 
-        $insertData = OrderList::create([
-            'order_id' => $order_id,
-            'user_id' => _auth()->id,
-            'sim_package_id' => $this->selectedpackage->id,
-            'order_type' => 'sim_package',
-            'title' => $this->selectedpackage->title,
-            'price' => $this->selectedpackage->price,
-            'offer_number' => $this->mobile_number,
-            'operator' => $this->selectedpackage->operator,
-            'validity' => $this->selectedpackage->validity,
-            'package_type' => $this->selectedpackage->package_type,
-            'package_category' => $this->selectedpackage->type,
-            'customer_name' => _auth()->name,
-            'customer_email' => _auth()->email,
-            'customer_username' => _auth()->username,
-        ]);
+        $package = SimPackages::whereKey($this->selectedpackage->id)
+            ->where('status', 'active')
+            ->where('package_type', 'drive')
+            ->lockForUpdate()
+            ->first();
+
+        if (!$package) {
+            session()->flash('error', 'Package is no longer available');
+            return redirect()->route('user.home', ['username' => $this->username]);
+        }
+
+        if ((float) $user->balance < (float) $package->price) {
+            $requiredAmount = (float) $package->price - (float) $user->balance;
+
+            $this->dispatch('insufficient-balance-alert',
+                title: 'Insufficient Wallet Balance',
+                message: 'Your wallet balance is insufficient to purchase this package. Please add funds and try again.',
+                currentBalance: number_format((float) $user->balance, 2),
+                packagePrice: number_format((float) $package->price, 2),
+                requiredAmount: number_format(max(0, $requiredAmount), 2),
+                addBalanceUrl: route('add-balance', ['username' => $this->username])
+            );
+
+            return;
+        }
+
+        $insertData = null;
+
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use (&$insertData, $order_id, $package) {
+                $account = User::whereKey(_auth()->id)->lockForUpdate()->firstOrFail();
+
+                if ((float) $account->balance < (float) $package->price) {
+                    throw new \RuntimeException('Insufficient Balance');
+                }
+
+                $account->decrement('balance', $package->price);
+
+                $insertData = OrderList::create([
+                    'order_id' => $order_id,
+                    'user_id' => $account->id,
+                    'sim_package_id' => $package->id,
+                    'order_type' => 'sim_package',
+                    'title' => $package->title,
+                    'price' => $package->price,
+                    'offer_number' => $this->mobile_number,
+                    'operator' => $package->operator,
+                    'validity' => $package->validity,
+                    'package_type' => $package->package_type,
+                    'package_category' => $package->type,
+                    'customer_name' => $account->name,
+                    'customer_email' => $account->email,
+                    'customer_username' => $account->username,
+                ]);
+
+                Notifications::create([
+                    'user_id' => $account->id,
+                    'title' => 'Package Order',
+                    'service_id' => $insertData->id,
+                    'role' => 'admin',
+                    'type' => 'order',
+                ]);
+            });
+        } catch (\RuntimeException $exception) {
+            if ($exception->getMessage() === 'Insufficient Balance') {
+                $account = User::whereKey(_auth()->id)->first();
+                $requiredAmount = max(0, (float) $package->price - (float) ($account->balance ?? 0));
+
+                $this->dispatch('insufficient-balance-alert',
+                    title: 'Insufficient Wallet Balance',
+                    message: 'Your wallet balance is insufficient to purchase this package. Please add funds and try again.',
+                    currentBalance: number_format((float) ($account->balance ?? 0), 2),
+                    packagePrice: number_format((float) $package->price, 2),
+                    requiredAmount: number_format($requiredAmount, 2),
+                    addBalanceUrl: route('add-balance', ['username' => $this->username])
+                );
+
+                return;
+            }
+
+            session()->flash('error', $exception->getMessage());
+            return redirect()->route('add-balance', ['username' => $this->username]);
+        } catch (\Throwable $exception) {
+            \Illuminate\Support\Facades\Log::error('Drive package purchase failed', ['message' => $exception->getMessage()]);
+            session()->flash('error', 'Failed to purchase Drive Package');
+            return redirect()->route('user.home', ['username' => $this->username]);
+        }
 
         if($insertData){
-
-            User::where('id', _auth()->id)->decrement('balance', $this->selectedpackage->price);
-
-            Notifications::create([
-                'user_id' => _auth()->id,
-                'title' => 'Package Order',
-                'service_id' => $insertData->id,
-                'role' => 'admin',
-                'type' => 'order',
-            ]);
 
             // Trigger OneSignal Notification to Admin
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
-                    ['en' => '🚀 New SIM Offer Order!'],
-                    ['en' => '👉'.$this->selectedpackage->title],
+                    ['en' => 'New SIM package order'],
+                    ['en' => $package->title . ' - Order value: ৳' . number_format((float) $package->price, 2)],
                     route('admin.orders')
                 );
             } catch (\Exception $e) {
@@ -158,7 +219,7 @@ class DrivePackage extends Component
 
 
 
-            session()->flash('success', 'Package Order Successfully');
+            session()->flash('success', 'Package order placed successfully.');
             return redirect()->route('user.home', ['username' => $this->username]);
         }else{
             session()->flash('error', 'Failed to purchase Drive Package');

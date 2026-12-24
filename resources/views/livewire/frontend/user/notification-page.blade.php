@@ -87,7 +87,7 @@
 
 
             <!-- Notification List -->
-            <div wire:poll.3s class="space-y-2">
+            <div wire:poll.15s class="space-y-2">
 
                 @foreach ($this->notifications as $key => $notification)
                     <button type="button" wire:click="viewNotification('{{ $notification->id }}')"
@@ -134,6 +134,12 @@
                         </div>
                     </button>
                 @endforeach
+
+                @if ($this->notifications->hasPages())
+                    <div class="pt-2">
+                        {{ $this->notifications->links() }}
+                    </div>
+                @endif
 
             </div>
         @else

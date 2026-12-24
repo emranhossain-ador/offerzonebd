@@ -16,7 +16,7 @@ class DashboardController extends Controller
         $data['customer'] = User::query()->where('role', 'user')->count('id');
         $data['recentOrders'] = OrderList::with('sim_package')->with('gaming_package')->latest()->take(10)->get();
         $data['totalPack'] = SimPackages::count('id');
-        $data['totalOrders'] =  OrderList::all();
+        $data['totalOrders'] = OrderList::count();
 
         $data['bestSellingSimProducts'] = OrderList::query()
             ->select('sim_package_id')

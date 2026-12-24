@@ -24,17 +24,24 @@ new class extends Component {
             'failed_reason' => 'required',
         ]);
 
-        $billPayment = BillPayment::with('operator')->where('id', $this->id)->first();
+        $billPayment = BillPayment::with('operator')->whereKey($this->id)->first();
 
-        BillPayment::where('id', $this->id)->update(['status' => 'failed']);
-
-        if ($billPayment) {
-            User::where('id', $this->user_id)->increment('balance', $billPayment->amount);
+        if (!$billPayment || $billPayment->status !== 'pending') {
+            return;
         }
 
+        $updated = BillPayment::whereKey($this->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'failed']);
+
+        if ($updated !== 1) {
+            return;
+        }
+
+        User::whereKey($billPayment->user_id)->increment('balance', $billPayment->amount);
         // Notification
         Notifications::create([
-            'title' => 'আপনার বিল পেমেন্ট রিজেক্ট করা হয়েছে ❌',
+            'title' => 'বিল পেমেন্ট রিকোয়েস্টটি বাতিল হয়েছে',
             'user_id' => $this->user_id,
             'service_id' => $this->id,
             'type' => 'bill_payment',

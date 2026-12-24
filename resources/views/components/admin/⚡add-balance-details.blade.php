@@ -21,13 +21,22 @@ new class extends Component {
     // Handle approve recharge request
     public function approveRecharge()
     {
-        User::where('id', $this->recharge->user_id)->increment('balance', $this->amount);
-
         $rechargeRequest = AddBalance::find($this->recharge->id);
 
-        if ($rechargeRequest) {
-            $rechargeRequest->update(['status' => 'approved']);
+        if (!$rechargeRequest || $rechargeRequest->status !== 'pending') {
+            $this->dispatch('recharge-rejected', ['url' => route('admin.add-balance')]);
+            return;
         }
+
+        $approved = AddBalance::whereKey($rechargeRequest->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'approved']);
+
+        if ($approved !== 1) {
+            return;
+        }
+
+        User::whereKey($rechargeRequest->user_id)->increment('balance', $rechargeRequest->amount);
 
         $transation = Transactions::where('user_id', $this->recharge->user_id)->where('service_id', $rechargeRequest->id)->where('type', 'deposit')->first();
 
@@ -41,7 +50,7 @@ new class extends Component {
             'user_id' => $this->recharge->user_id,
             'service_id' => $this->recharge->id,
             'type' => 'deposit',
-            'description' => 'আপনার পেন্ডিং রিচার্জ ব্যালেন্স রিকোয়েস্টটি সফলভাবে এপ্রুভ হয়েছে। ৳' . $this->amount . '.00 টাকা আপনার ব্যালেন্সে যোগ হয়েছে। আপনার নতুন ব্যালেন্স ৳' . $this->recharge->user->balance . '.00 টাকা।',
+            'description' => 'আপনার ৳' . number_format((float) $rechargeRequest->amount, 2) . ' ওয়ালেট রিচার্জ রিকোয়েস্টটি অনুমোদিত হয়েছে এবং আপনার ব্যালেন্সে যোগ করা হয়েছে।',
             'is_seen' => false,
         ]);
 
@@ -65,7 +74,7 @@ new class extends Component {
 
         // Notification
         Notifications::create([
-            'title' => 'আপনার রিচার্জ রিকোয়েস্টটি রিজেক্ট করা হয়েছে',
+            'title' => 'ওয়ালেট রিচার্জ রিকোয়েস্টটি বাতিল করা হয়েছে',
             'user_id' => $this->recharge->user_id,
             'service_id' => $this->recharge->id,
             'type' => 'deposit',
@@ -150,7 +159,7 @@ new class extends Component {
                             <span class="input-icon">
                                 <i class="fa-solid fa-bangladeshi-taka-sign"></i>
                             </span>
-                            <input type="text" placeholder="Enter Amount" wire:model="amount"
+                            <input type="text" value="{{ $recharge->amount }}" readonly
                                 class="input-group-input">
                         </div>
                         @error('amount')
