@@ -11,7 +11,7 @@ Before implementation:
 - Laravel Blade layouts served the public, customer, and admin interfaces.
 - The frontend used Vite, Tailwind CSS, Alpine.js, Livewire, jQuery, and SweetAlert2.
 - No `public/manifest.json` existed.
-- No application `public/sw.js` existed.
+- No application PWA service worker existed.
 - No `public/offline.html` existed.
 - OneSignal v16 web SDK and browser push service worker already existed.
 - Existing logo asset: `public/assets/images/logo.png` (648 x 549 PNG).

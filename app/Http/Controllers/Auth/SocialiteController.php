@@ -84,6 +84,7 @@ class SocialiteController extends Controller
 
         } catch (\Exception $e) {
             Log::error('Google Login Error', [
+                'exception' => $e::class,
                 'message' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);

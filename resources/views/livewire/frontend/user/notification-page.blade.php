@@ -83,6 +83,13 @@
                     <i class="ri-delete-bin-line font-normal! text-lg text-red-500"></i>
                     Delete All
                 </button>
+                @if ($this->unreadCount > 0)
+                    <button type="button" wire:click="markAllAsRead"
+                        class="px-5.5 py-2 w-full md:w-fit bg-card/80 border border-border rounded-md shadow-sm flex items-center gap-2.5 text-sm font-semibold text-primary transition-all hover:border-primary cursor-pointer">
+                        <i class="ri-check-double-line font-normal! text-lg"></i>
+                        Mark All Read
+                    </button>
+                @endif
             </div>
 
 
@@ -90,12 +97,12 @@
             <div wire:poll.15s class="space-y-2">
 
                 @foreach ($this->notifications as $key => $notification)
-                    <button type="button" wire:click="viewNotification('{{ $notification->id }}')"
-                        class="w-full rounded-xl border bg-card/80 backdrop-blur-md px-3 py-2.5 text-left shadow-sm transition-all cursor-pointer animate-fade-up {{ $notification->is_seen == 1 ? 'border-border' : 'border-primary/50' }}"
+                    <button type="button" wire:key="notification-page-{{ $notification->id }}" wire:click="viewNotification('{{ $notification->id }}')"
+                        class="relative w-full rounded-xl border bg-card/80 backdrop-blur-md px-3 py-2.5 text-left shadow-sm transition-all cursor-pointer animate-fade-up {{ $notification->is_seen == 1 ? 'border-border' : 'border-primary/50' }}"
                         style="animation-delay: {{ $key * 100 }}ms;">
 
                         @if ($notification->is_seen == 0)
-                            <span class="absolute right-2 flex size-2">
+                            <span class="absolute right-2 top-2 flex size-2">
                                 <span class="relative inline-flex size-2 rounded-full bg-primary"></span>
                             </span>
                         @endif
@@ -114,8 +121,11 @@
                             </div>
 
                             <div class="min-w-0 flex-1">
-                                <h3 class="line-clamp-1 text-xs font-bold text-foreground">
-                                    {{ $notification->title }}
+                                <h3 class="flex items-center gap-2 line-clamp-1 text-xs font-bold text-foreground">
+                                    <span class="line-clamp-1">{{ $notification->title }}</span>
+                                    <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold {{ $notification->is_seen == 1 ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary' }}">
+                                        {{ $notification->is_seen == 1 ? 'Read' : 'Unread' }}
+                                    </span>
                                 </h3>
                                 <p class="line-clamp-1 text-[11px] leading-snug text-foreground/80 ">
                                     {{ $notification->description }}
@@ -212,7 +222,14 @@
 
 
             <!-- Footer -->
-            <div class="flex items-center justify-end border-t border-border bg-card/50 p-2 md:p-4">
+            <div class="flex items-center justify-end gap-2 border-t border-border bg-card/50 p-2 md:p-4">
+                @if ($selectedNotification)
+                    <a href="{{ $this->notificationUrl($selectedNotification) }}" wire:navigate
+                        class="flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition-all hover:border-primary hover:text-primary">
+                        <i class="ri-external-link-line"></i>
+                        View Related
+                    </a>
+                @endif
                 <button type="button" wire:click="closeNotification"
                     class="flex items-center gap-2 rounded-lg bg-airtel px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:scale-[1.02] hover:shadow-lg cursor-pointer">
                     <i class="ri-check-line"></i>

@@ -20,7 +20,7 @@ class RechargeController extends Controller
     public function addBalanceDetails(int $id)
     {
 
-        Notifications::where('service_id', $id)->where('role', 'admin')->where('is_seen', false)->update(['is_seen' => true]);
+        Notifications::where('service_id', $id)->where('role', 'admin')->where('is_seen', false)->update(['is_seen' => true, 'read_at' => now()]);
 
         $data = [];
         $data['title'] = 'Add Balance Details';
@@ -36,7 +36,7 @@ class RechargeController extends Controller
         $data['title'] = 'Mobile Recharge';
         $data['page'] = 'recharge';
 
-        Notifications::where('role', 'admin')->where('type', 'recharge')->update(['is_seen' => true]);
+        Notifications::where('role', 'admin')->where('type', 'recharge')->where('is_seen', false)->update(['is_seen' => true, 'read_at' => now()]);
 
         return view('backend.pages.mobile-recharge', $data);
     }
@@ -47,7 +47,7 @@ class RechargeController extends Controller
         $data['title'] = 'Brilliant Recharge';
         $data['page'] = 'recharge';
 
-        Notifications::where('role', 'admin')->where('type', 'brilliant_recharge')->update(['is_seen' => true]);
+        Notifications::where('role', 'admin')->where('type', 'brilliant_recharge')->where('is_seen', false)->update(['is_seen' => true, 'read_at' => now()]);
 
         return view('backend.pages.brilliant-recharge', $data);
     }

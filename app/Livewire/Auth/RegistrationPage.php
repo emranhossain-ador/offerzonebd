@@ -12,14 +12,12 @@ use Livewire\Component;
 #[Layout('layouts.app')]
 class RegistrationPage extends Component
 {
-
     public $name = '';
     public $username = '';
     public $email = '';
     public $phone = '';
     public $password = '';
     public $password_confirmation = '';
-
 
     public function register()
     {
@@ -29,7 +27,7 @@ class RegistrationPage extends Component
             'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[A-Za-z0-9_.-]+$/', 'unique:users,username'],
             'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'regex:/^(013|017|018|016|014|019|015)[0-9]{8}$/'],
-            'password' => ['required', 'string', 'min:10', 'max:255'],
+            'password' => ['required', 'string', 'min:6', 'max:15'],
             'password_confirmation' => ['required', 'string', 'same:password'],
         ]);
 
@@ -41,8 +39,7 @@ class RegistrationPage extends Component
             'password' => Hash::make($validated['password']),
         ]);
 
-
-        $this->dispatch('success-toast', status:'success', title: "Registration successful");
+        $this->dispatch('success-toast', status: 'success', title: 'Registration successful');
 
         $this->dispatch('redirect-after', url: route('login'));
     }

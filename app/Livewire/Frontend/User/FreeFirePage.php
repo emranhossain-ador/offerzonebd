@@ -155,6 +155,9 @@ class FreeFirePage extends Component
                     'service_id' => $insertData->id,
                     'role' => 'admin',
                     'type' => 'order',
+                    'description' => '@' . $account->username . ' ordered "' . Str::limit($package->title, 60)
+                        . '" (৳' . number_format((float) $package->price, 2) . '). Order #' . $order_id . '.',
+                    'is_seen' => false,
                 ]);
             });
         } catch (\RuntimeException $exception) {
@@ -183,14 +186,17 @@ class FreeFirePage extends Component
         }
 
         // Trigger OneSignal Notification to Admin
-        try {
-            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
-                ['en' => 'New Free Fire package order'],
-                ['en' => $package->title . ' - Order value: ৳' . number_format((float) $package->price, 2)],
-                route('admin.orders')
-            );
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
+        if ($insertData) {
+            try {
+                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                    ['en' => 'New Free Fire package order'],
+                    ['en' => '@' . $insertData->customer_username . ' ordered ' . Str::limit($package->title, 60)
+                        . ' for ৳' . number_format((float) $package->price, 2) . '. Order #' . $insertData->order_id . '.'],
+                    route('admin.order-details', ['order_id' => $insertData->order_id]),
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
+            }
         }
 
         session()->flash('success', 'Diamond package order placed successfully.');

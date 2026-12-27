@@ -28,7 +28,7 @@ class OrderController extends Controller
 
         $id = $data['orderDetails']->id;
 
-        Notifications::where('service_id', $id)->where('role', 'admin')->update(['is_seen'=> true]);
+        Notifications::where('service_id', $id)->where('role', 'admin')->where('is_seen', false)->update(['is_seen'=> true, 'read_at' => now()]);
         
         // dd($data['orderDetails']);exit();
 

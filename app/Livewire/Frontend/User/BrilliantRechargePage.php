@@ -97,6 +97,9 @@ class BrilliantRechargePage extends Component
                     'service_id' => $insert->id,
                     'type' => 'brilliant_recharge',
                     'role' => 'admin',
+                    'description' => '@' . $account->username . ' requested Brilliant recharge of ৳'
+                        . number_format((float) $validated['amount'], 2) . ' for ' . $validated['brilliant_number']
+                        . '. Request #' . $insert->id . '.',
                     'is_seen' => false,
                 ]);
             });
@@ -127,10 +130,12 @@ class BrilliantRechargePage extends Component
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
                     ['en' => 'New Brilliant recharge request'],
-                    ['en' => 'A Brilliant recharge request of ৳' . number_format((float) $validated['amount'], 2) . ' requires review.'],
+                    ['en' => '@' . auth()->user()->username . ' requested Brilliant recharge of ৳'
+                        . number_format((float) $validated['amount'], 2) . ' for ' . $validated['brilliant_number']
+                        . '. Request #' . $insert->id . '. Review it in the admin panel.'],
                     route('admin.brilliant-recharge-request')
                 );
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
             }
 

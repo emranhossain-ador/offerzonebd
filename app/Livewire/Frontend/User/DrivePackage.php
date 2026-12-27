@@ -177,6 +177,9 @@ class DrivePackage extends Component
                     'service_id' => $insertData->id,
                     'role' => 'admin',
                     'type' => 'order',
+                    'description' => '@' . $account->username . ' ordered "' . Str::limit($package->title, 60)
+                        . '" (৳' . number_format((float) $package->price, 2) . '). Order #' . $order_id . '.',
+                    'is_seen' => false,
                 ]);
             });
         } catch (\RuntimeException $exception) {
@@ -210,11 +213,12 @@ class DrivePackage extends Component
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
                     ['en' => 'New SIM package order'],
-                    ['en' => $package->title . ' - Order value: ৳' . number_format((float) $package->price, 2)],
-                    route('admin.orders')
+                    ['en' => '@' . $insertData->customer_username . ' ordered ' . Str::limit($package->title, 60)
+                        . ' for ৳' . number_format((float) $package->price, 2) . '. Order #' . $insertData->order_id . '.'],
+                    route('admin.order-details', ['order_id' => $insertData->order_id]),
                 );
-            } catch (\Exception $e) {
-                \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
             }
 
 

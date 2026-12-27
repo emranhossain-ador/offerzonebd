@@ -187,6 +187,9 @@ class RegularPackage extends Component
                     'service_id' => $insertData->id,
                     'role' => 'admin',
                     'type' => 'order',
+                    'description' => '@' . $account->username . ' ordered "' . Str::limit($package->title, 60)
+                        . '" (৳' . number_format((float) $package->price, 2) . '). Order #' . $order_id . '.',
+                    'is_seen' => false,
                 ]);
             });
         } catch (\RuntimeException $exception) {
@@ -217,16 +220,19 @@ class RegularPackage extends Component
             return redirect()->route('user.home', ['username' => $this->username]);
         }
 
-        try {
-            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
-                ['en' => 'New regular SIM package order'],
-                ['en' => $package->title . ' - Order value: ৳' . number_format((float) $package->price, 2)],
-                route('admin.orders')
-            );
-        } catch (\Throwable $notificationException) {
-            \Illuminate\Support\Facades\Log::warning('Regular package OneSignal notification failed', [
-                'message' => $notificationException->getMessage(),
-            ]);
+        if ($insertData) {
+            try {
+                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                    ['en' => 'New regular SIM package order'],
+                    ['en' => '@' . $insertData->customer_username . ' ordered ' . Str::limit($package->title, 60)
+                        . ' for ৳' . number_format((float) $package->price, 2) . '. Order #' . $insertData->order_id . '.'],
+                    route('admin.order-details', ['order_id' => $insertData->order_id]),
+                );
+            } catch (\Throwable $notificationException) {
+                \Illuminate\Support\Facades\Log::warning('Regular package OneSignal notification failed', [
+                    'message' => $notificationException->getMessage(),
+                ]);
+            }
         }
 
         $this->purchaseProcessing = false;

@@ -124,6 +124,10 @@ class MobileRechargePage extends Component
                     'service_id' => $insert->id,
                     'type' => 'recharge',
                     'role' => 'admin',
+                    'description' => '@' . $account->username . ' requested mobile recharge of ৳'
+                        . number_format((float) $validated['amount'], 2) . ' for ' . $validated['mobile_number']
+                        . ($this->operator ? ' (' . $this->operator . ')' : '')
+                        . '. Request #' . $insert->id . '.',
                     'is_seen' => false,
                 ]);
             });
@@ -153,10 +157,12 @@ class MobileRechargePage extends Component
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
                     ['en' => 'New mobile recharge request'],
-                    ['en' => 'A mobile recharge request of ৳' . number_format((float) $validated['amount'], 2) . ' requires review.'],
+                    ['en' => '@' . auth()->user()->username . ' requested mobile recharge of ৳'
+                        . number_format((float) $validated['amount'], 2) . ' for ' . $validated['mobile_number']
+                        . '. Request #' . $insert->id . '. Review it in the admin panel.'],
                     route('admin.mobile-recharge-request')
                 );
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
             }
 

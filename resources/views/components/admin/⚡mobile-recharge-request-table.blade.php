@@ -3,6 +3,8 @@
 use App\Models\MobileRecharge;
 use App\Models\Notifications;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -24,35 +26,79 @@ new class extends Component {
 
     public function statusChange($id, $status)
     {
-        $recharge = MobileRecharge::find($id);
-        if ($recharge && $recharge->status === 'pending' && in_array($status, ['success', 'rejected'], true)) {
-            $updated = MobileRecharge::whereKey($recharge->id)
+        if (!in_array($status, ['success', 'rejected'], true)) {
+            return;
+        }
+
+        $result = DB::transaction(function () use ($id, $status): ?array {
+            $recharge = MobileRecharge::query()->lockForUpdate()->find($id);
+
+            if (!$recharge || $recharge->status !== 'pending') {
+                return null;
+            }
+
+            $updated = MobileRecharge::query()
+                ->whereKey($recharge->id)
                 ->where('status', 'pending')
                 ->update(['status' => $status]);
 
             if ($updated !== 1) {
-                return;
+                return null;
             }
 
-            if ($status == 'rejected') {
-                User::where('id', $recharge->user_id)->increment('balance', $recharge->amount);
+            $user = User::query()->lockForUpdate()->findOrFail($recharge->user_id);
+            $balanceAfter = number_format((float) $user->balance, 2);
+            if ($status === 'rejected') {
+                $user->increment('balance', $recharge->amount);
+                $user->refresh();
+                $balanceAfter = number_format((float) $user->balance, 2);
             }
 
-            // Notification
+            $amount = number_format((float) $recharge->amount, 2);
+            $description = $status === 'success'
+                ? '৳' . $amount . ' মোবাইল রিচার্জ সফলভাবে ' . $recharge->mobile_number . ' নম্বরে সম্পন্ন হয়েছে। Request #' . $recharge->id . '.'
+                : '৳' . $amount . ' মোবাইল রিচার্জ রিকোয়েস্টটি বাতিল করা হয়েছে এবং আপনার ওয়ালেটে ফেরত দেওয়া হয়েছে। বর্তমান ব্যালেন্স ৳' . $balanceAfter . '। ' . $recharge->mobile_number . ' নম্বরটি যাচাই করে পুনরায় চেষ্টা করুন। Request #' . $recharge->id . '.';
+
             Notifications::create([
-                'title' => $status == 'success' ? 'মোবাইল রিচার্জ সফল হয়েছে' : 'মোবাইল রিচার্জ রিকোয়েস্টটি বাতিল হয়েছে',
-                'user_id' => $recharge->user_id,
+                'title' => $status === 'success' ? 'মোবাইল রিচার্জ সফল হয়েছে' : 'মোবাইল রিচার্জ রিকোয়েস্টটি বাতিল হয়েছে',
+                'user_id' => $user->id,
                 'service_id' => $recharge->id,
                 'type' => 'recharge',
-                'description' => $status == 'success'
-                    ? '৳' . number_format((float) $recharge->amount, 2) . ' মোবাইল রিচার্জ সফলভাবে ' . $recharge->mobile_number . ' নম্বরে সম্পন্ন হয়েছে।'
-                    : '৳' . number_format((float) $recharge->amount, 2) . ' মোবাইল রিচার্জ রিকোয়েস্টটি বাতিল করা হয়েছে। ' . $recharge->mobile_number . ' নম্বরটি যাচাই করে পুনরায় চেষ্টা করুন।',
+                'description' => $description,
                 'is_seen' => false,
             ]);
 
-            $this->dispatch('refresh-table');
-            session()->flash('success', 'Recharge status updated successfully.');
+            return [
+                'user_id' => (string) $user->id,
+                'username' => $user->username,
+                'request_id' => $recharge->id,
+                'amount' => $amount,
+                'mobile_number' => $recharge->mobile_number,
+                'status' => $status,
+                'description' => $description,
+            ];
+        });
+
+        if ($result === null) {
+            return;
         }
+
+        try {
+            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                ['en' => $result['status'] === 'success' ? 'Mobile Recharge Successful' : 'Mobile Recharge Request Rejected'],
+                ['en' => $result['description']],
+                route('transactions', ['username' => $result['username']]),
+                [$result['user_id']],
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('Mobile recharge status push notification failed after commit.', [
+                'request_id' => $result['request_id'],
+                'exception' => $exception::class,
+            ]);
+        }
+
+        $this->dispatch('refresh-table');
+        session()->flash('success', 'Recharge status updated successfully.');
     }
 };
 ?>

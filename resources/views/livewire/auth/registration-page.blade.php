@@ -117,7 +117,7 @@
                                 <i class="ri-lock-password-line text-lg"></i>
                             </span>
                             <input :type="showPassword ? 'text' : 'password'" placeholder="••••••••"
-                                wire:model="password"
+                                wire:model="password" minlength="6"
                                 class="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/60">
 
                             <button type="button" class="text-muted-foreground hover:text-foreground cursor-pointer"
@@ -149,7 +149,7 @@
                                 <i class="ri-lock-password-line text-lg"></i>
                             </span>
                             <input :type="showPassword ? 'text' : 'password'" placeholder="••••••••"
-                                wire:model="password_confirmation"
+                                wire:model="password_confirmation" minlength="6"
                                 class="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground/60">
 
                             <button type="button" class="text-muted-foreground hover:text-foreground cursor-pointer"

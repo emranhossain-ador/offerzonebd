@@ -9,7 +9,7 @@
         <!-- Content -->
         <div class="flex items-center gap-4">
             <!-- Icon -->
-            <a href="{{ route('user.settings', 'emran') }}" class="w-14 h-14 shrink-0 rounded-xl bg-white/10 border border-white/20 transition-all hover:bg-white/20 backdrop-blur-xl flex items-center justify-center shadow-lg" wire:navigate="">
+            <a href="{{ route('user.settings', ['username' => $username]) }}" class="w-14 h-14 shrink-0 rounded-xl bg-white/10 border border-white/20 transition-all hover:bg-white/20 backdrop-blur-xl flex items-center justify-center shadow-lg" wire:navigate="">
 
                 <div class="w-9 h-9 shrink-0 rounded-full bg-white/20 flex items-center justify-center text-white">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left h-5 w-5" aria-hidden="true" data-tsd-source="/src/components/app/PageHero.tsx:15:13"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
@@ -85,6 +85,30 @@
 
                         <div :class="checked ? 'translate-x-full bg-white':'' " class="absolute left-0.5 top-1/2 -translate-y-1/2 shrink-0 w-5 h-5 bg-background rounded-full shadow-md transition-all"></div>
                     </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 px-4 py-3.5" x-data="{ soundOn: false }"
+                x-init="soundOn = localStorage.getItem('offerzone_notification_sound') === '1'">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-900/20">
+                    <i class="ri-volume-up-line text-lg text-amber-600 dark:text-amber-400"></i>
+                </div>
+
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-foreground">Notification Sound</p>
+                    <p class="text-xs text-foreground/70">Play a sound for new in-app notifications</p>
+                </div>
+
+                <div class="flex shrink-0 items-center gap-2">
+                    <button type="button" role="switch" :aria-checked="soundOn.toString()"
+                        aria-label="Toggle notification sound"
+                        @click="soundOn = !soundOn; localStorage.setItem('offerzone_notification_sound', soundOn ? '1' : '0'); if (soundOn && window.offerZonePlayNotificationSound) window.offerZonePlayNotificationSound();"
+                        class="relative h-6 w-11 cursor-pointer rounded-full shadow-md transition-colors"
+                        :class="soundOn ? 'bg-primary' : 'bg-muted-foreground/80'">
+                        <span
+                            class="absolute left-0.5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow-md transition-all"
+                            :class="soundOn ? 'translate-x-full' : ''"></span>
+                    </button>
                 </div>
             </div>
 

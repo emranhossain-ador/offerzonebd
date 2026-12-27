@@ -24,23 +24,60 @@
     @livewireStyles
 
     <!-- OneSignal SDK -->
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    @if (filled(config('services.onesignal.app_id')))
+        <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
     <script>
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         OneSignalDeferred.push(async function(OneSignal) {
-            await OneSignal.init({
-                appId: "{{ config('services.onesignal.app_id') }}",
+            try {
+                await OneSignal.init({
+                appId: @json(config('services.onesignal.app_id')),
                 allowLocalhostAsSecureOrigin: true,
                 notifyButton: {
-                    enable: true,
+                    enable: false,
                 },
             });
 
-            // Request permission only after an explicit user action; do not prompt automatically.
-            // Set tag indicating user is an admin.
-            OneSignal.User.addTag("role", "admin");
+            await OneSignal.login(@json((string) auth()->id()));
+            await OneSignal.User.addTag("role", "admin");
+
+            const pushSupported = OneSignal.Notifications.isPushSupported();
+            const updateNotificationButton = () => {
+                const button = document.getElementById('enable-admin-notifications-button');
+                if (button) {
+                    button.style.display = pushSupported && !OneSignal.User.PushSubscription.optedIn
+                        ? 'inline-flex'
+                        : 'none';
+                }
+            };
+
+            window.enableOfferZoneAdminNotifications = async function () {
+                if (!pushSupported || OneSignal.User.PushSubscription.optedIn) return;
+
+                try {
+                    if (!OneSignal.Notifications.permission) {
+                        await OneSignal.Notifications.requestPermission();
+                    }
+
+                    if (OneSignal.Notifications.permission) {
+                        await OneSignal.User.PushSubscription.optIn();
+                    }
+                } catch (error) {
+                    console.error('Unable to enable push notifications:', error);
+                }
+
+                updateNotificationButton();
+            };
+
+            OneSignal.Notifications.addEventListener('permissionChange', updateNotificationButton);
+            OneSignal.User.PushSubscription.addEventListener('change', updateNotificationButton);
+            updateNotificationButton();
+            } catch (error) {
+                console.error('OneSignal initialization failed:', error);
+            }
         });
-    </script>
+        </script>
+    @endif
 
 </head>
 
@@ -64,6 +101,13 @@
     <!-- ===== Content Area End ===== -->
 
     @include('backend.partials.footer')
+
+    <button id="enable-admin-notifications-button" type="button"
+        onclick="window.enableOfferZoneAdminNotifications && window.enableOfferZoneAdminNotifications()"
+        class="fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-lg">
+        <i class="ri-notification-3-line"></i>
+        Enable Notifications
+    </button>
 
     @livewireScripts
     @stack('scripts')

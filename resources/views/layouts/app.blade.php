@@ -33,26 +33,71 @@
 
 
     <!-- OneSignal SDK -->
-    {{-- <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    @if (filled(config('services.onesignal.app_id')))
+        <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
     <script>
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         OneSignalDeferred.push(async function(OneSignal) {
-            await OneSignal.init({
-                appId: "{{ config('services.onesignal.app_id') }}",
+            try {
+                await OneSignal.init({
+                appId: @json(config('services.onesignal.app_id')),
                 allowLocalhostAsSecureOrigin: true,
                 notifyButton: {
-                    enable: true,
+                    enable: false,
                 },
             });
 
-            if (!OneSignal.Notifications.permission) {
-                await OneSignal.Notifications.requestPermission();
-            }
+            @auth
+                await OneSignal.login(@json((string) auth()->id()));
+                @if (auth()->user()->role === 'admin')
+                    await OneSignal.User.addTag("role", "admin");
+                @else
+                    await OneSignal.User.removeTag("role");
+                @endif
+            @else
+                if (OneSignal.User.externalId) {
+                    await OneSignal.logout();
+                }
+                await OneSignal.User.removeTag("role");
+            @endauth
 
-            // Ensure frontend users do not have the admin role tag
-            OneSignal.User.removeTag("role");
+            const pushSupported = OneSignal.Notifications.isPushSupported();
+            const updateNotificationButton = () => {
+                const button = document.getElementById('enable-public-notifications-button');
+                if (button) {
+                    button.style.display = pushSupported && !OneSignal.User.PushSubscription.optedIn
+                        ? 'inline-flex'
+                        : 'none';
+                }
+            };
+
+            window.enableOfferZonePublicNotifications = async function () {
+                if (!pushSupported || OneSignal.User.PushSubscription.optedIn) return;
+
+                try {
+                    if (!OneSignal.Notifications.permission) {
+                        await OneSignal.Notifications.requestPermission();
+                    }
+
+                    if (OneSignal.Notifications.permission) {
+                        await OneSignal.User.PushSubscription.optIn();
+                    }
+                } catch (error) {
+                    console.error('Unable to enable push notifications:', error);
+                }
+
+                updateNotificationButton();
+            };
+
+            OneSignal.Notifications.addEventListener('permissionChange', updateNotificationButton);
+            OneSignal.User.PushSubscription.addEventListener('change', updateNotificationButton);
+            updateNotificationButton();
+            } catch (error) {
+                console.error('OneSignal initialization failed:', error);
+            }
         });
-    </script> --}}
+        </script>
+    @endif
 
 </head>
 
@@ -79,6 +124,13 @@
 
 
     <livewire:message />
+
+    <button id="enable-public-notifications-button" type="button"
+        onclick="window.enableOfferZonePublicNotifications && window.enableOfferZonePublicNotifications()"
+        class="fixed bottom-4 right-4 z-40 hidden items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-lg">
+        <i class="ri-notification-3-line"></i>
+        Enable Notifications
+    </button>
 
     @livewireScriptConfig
 </body>

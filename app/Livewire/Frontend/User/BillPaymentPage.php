@@ -113,6 +113,9 @@ class BillPaymentPage extends Component
                     'service_id' => $insert->id,
                     'type' => 'bill_payment',
                     'role' => 'admin',
+                    'description' => '@' . $account->username . ' submitted bill payment of ৳'
+                        . number_format((float) $this->bill_amount, 2) . ' for bill ' . $this->bill_number
+                        . ' (mobile ' . $this->mobile_number . ', month ' . $this->month . '). Request #' . $insert->id . '.',
                     'is_seen' => false,
                 ]);
             });
@@ -143,10 +146,12 @@ class BillPaymentPage extends Component
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
                     ['en' => 'New bill payment request'],
-                    ['en' => 'A bill payment request of ৳' . number_format((float) $this->bill_amount, 2) . ' requires review.'],
-                    route('admin.bill-payment-request')
+                    ['en' => '@' . auth()->user()->username . ' submitted bill payment of ৳'
+                        . number_format((float) $this->bill_amount, 2) . ' for bill ' . $this->bill_number
+                        . '. Request #' . $insert->id . '. Review it in the admin panel.'],
+                    route('admin.bill-payment-details', ['id' => $insert->id]),
                 );
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
             }
 

@@ -31,5 +31,5 @@ Thumbs.db
 /.gemini/
 .env.example
 /deployment
-
-
+/tests
+/docs

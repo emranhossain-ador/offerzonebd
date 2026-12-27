@@ -1,308 +1,394 @@
 <?php
 
-use Livewire\Component;
+use App\Models\AddBalance;
+use App\Models\BillPayment;
+use App\Models\BrilliantRecharge;
+use App\Models\MobileRecharge;
 use App\Models\Notifications;
+use App\Models\OrderList;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Livewire\Component;
 
 new class extends Component {
-    public function notification()
+    public int $knownUnreadCount = 0;
+
+    public function mount(): void
     {
+        $this->knownUnreadCount = $this->canViewAdminNotifications() ? $this->unreadCount : 0;
+    }
+
+    protected function canViewAdminNotifications(): bool
+    {
+        return Auth::check() && Auth::user()->role === 'admin';
+    }
+
+    protected function ensureAdmin(): void
+    {
+        abort_unless($this->canViewAdminNotifications(), 403);
+    }
+
+    public function getNotificationsProperty()
+    {
+        if (!$this->canViewAdminNotifications()) {
+            return collect();
+        }
+
         return Notifications::query()
             ->select(['id', 'title', 'user_id', 'service_id', 'role', 'type', 'description', 'is_seen', 'created_at'])
             ->where('role', 'admin')
-            ->where('is_seen', false)
             ->orderByDesc('id')
             ->limit(30)
             ->get();
     }
+
+    public function getUnreadCountProperty(): int
+    {
+        if (!$this->canViewAdminNotifications()) {
+            return 0;
+        }
+
+        return Notifications::query()
+            ->where('role', 'admin')
+            ->where('is_seen', false)
+            ->count();
+    }
+
+    public function getItemsProperty(): array
+    {
+        $notifications = $this->notifications;
+
+        if ($notifications->isEmpty()) {
+            return [];
+        }
+
+        $users = User::query()
+            ->whereIn('id', $notifications->pluck('user_id')->filter()->unique()->values())
+            ->get()
+            ->keyBy('id');
+
+        $deposits = AddBalance::query()
+            ->whereIn('id', $notifications->where('type', 'deposit')->pluck('service_id')->filter()->unique()->values())
+            ->get()
+            ->keyBy('id');
+
+        $recharges = MobileRecharge::query()
+            ->whereIn('id', $notifications->where('type', 'recharge')->pluck('service_id')->filter()->unique()->values())
+            ->get()
+            ->keyBy('id');
+
+        $brilliantRecharges = BrilliantRecharge::query()
+            ->whereIn('id', $notifications->where('type', 'brilliant_recharge')->pluck('service_id')->filter()->unique()->values())
+            ->get()
+            ->keyBy('id');
+
+        $billPayments = BillPayment::query()
+            ->whereIn('id', $notifications->where('type', 'bill_payment')->pluck('service_id')->filter()->unique()->values())
+            ->get()
+            ->keyBy('id');
+
+        $orders = OrderList::query()
+            ->whereIn('id', $notifications->where('type', 'order')->pluck('service_id')->filter()->unique()->values())
+            ->get()
+            ->keyBy('id');
+
+        return $notifications->map(function (Notifications $notification) use ($users, $deposits, $recharges, $brilliantRecharges, $billPayments, $orders): array {
+            $user = $users->get($notification->user_id);
+            $username = $user?->username ? '@' . $user->username : '';
+            $url = route('admin.orders');
+            $fallback = '';
+            $colorClass = 'bg-primary';
+            $iconClass = 'ri-notification-3-line';
+
+            switch ($notification->type) {
+                case 'deposit':
+                    $colorClass = 'bg-emerald-500';
+                    $iconClass = 'ri-wallet-3-line';
+                    $deposit = $deposits->get($notification->service_id);
+
+                    if ($deposit) {
+                        $url = route('admin.add-balance-details', ['id' => $deposit->id]);
+                        $fallback = 'Amount: ৳' . number_format((float) $deposit->amount, 2)
+                            . ' • Request #' . $deposit->id
+                            . ($deposit->trx_id ? ' • Ref: ' . Str::limit($deposit->trx_id, 40) : '');
+                    } else {
+                        $url = route('admin.add-balance');
+                        $fallback = 'Balance request #' . ($notification->service_id ?? 'N/A');
+                    }
+                    break;
+
+                case 'recharge':
+                    $colorClass = 'bg-purple-500';
+                    $iconClass = 'ri-smartphone-line';
+                    $recharge = $recharges->get($notification->service_id);
+
+                    if ($recharge) {
+                        $fallback = 'Amount: ৳' . number_format((float) $recharge->amount, 2)
+                            . ' • Number: ' . $recharge->mobile_number
+                            . ($recharge->operator ? ' • ' . $recharge->operator : '')
+                            . ' • Request #' . $recharge->id;
+                    } else {
+                        $fallback = 'Mobile recharge request #' . ($notification->service_id ?? 'N/A');
+                    }
+
+                    $url = route('admin.mobile-recharge-request');
+                    break;
+
+                case 'brilliant_recharge':
+                    $colorClass = 'bg-rose-500';
+                    $iconClass = 'ri-bank-card-line';
+                    $brilliantRecharge = $brilliantRecharges->get($notification->service_id);
+
+                    if ($brilliantRecharge) {
+                        $fallback = 'Amount: ৳' . number_format((float) $brilliantRecharge->amount, 2)
+                            . ' • Number: ' . $brilliantRecharge->brilliant_number
+                            . ' • Request #' . $brilliantRecharge->id;
+                    } else {
+                        $fallback = 'Brilliant recharge request #' . ($notification->service_id ?? 'N/A');
+                    }
+
+                    $url = route('admin.brilliant-recharge-request');
+                    break;
+
+                case 'bill_payment':
+                    $colorClass = 'bg-pink-500';
+                    $iconClass = 'ri-receipt-line';
+                    $billPayment = $billPayments->get($notification->service_id);
+
+                    if ($billPayment) {
+                        $url = route('admin.bill-payment-details', ['id' => $billPayment->id]);
+                        $fallback = 'Amount: ৳' . number_format((float) $billPayment->amount, 2)
+                            . ' • Bill: ' . $billPayment->bill_number
+                            . ($billPayment->month ? ' • ' . $billPayment->month : '')
+                            . ' • Request #' . $billPayment->id;
+                    } else {
+                        $url = route('admin.bill-payment-request');
+                        $fallback = 'Bill payment request #' . ($notification->service_id ?? 'N/A');
+                    }
+                    break;
+
+                case 'order':
+                    $order = $orders->get($notification->service_id);
+
+                    if ($order) {
+                        $url = route('admin.order-details', ['order_id' => $order->order_id]);
+                        $colorClass = $order->order_type === 'gaming_package' ? 'bg-cyan-500' : 'bg-amber-500';
+                        $iconClass = $order->order_type === 'gaming_package' ? 'ri-vip-diamond-line' : 'ri-sim-card-line';
+                        $fallback = Str::limit($order->title, 60)
+                            . ' • ৳' . number_format((float) $order->price, 2)
+                            . ' • Order #' . $order->order_id;
+                    } else {
+                        $url = route('admin.orders');
+                        $colorClass = 'bg-amber-500';
+                        $iconClass = 'ri-sim-card-line';
+                        $fallback = 'Order request #' . ($notification->service_id ?? 'N/A');
+                    }
+                    break;
+            }
+
+            $detail = trim((string) ($notification->description ?? ''));
+            if ($detail === '') {
+                $detail = trim(($username !== '' ? $username . ' • ' : '') . $fallback);
+            }
+
+            return [
+                'notification' => $notification,
+                'url' => $url,
+                'detail' => $detail,
+                'color' => $colorClass,
+                'icon' => $iconClass,
+            ];
+        })->all();
+    }
+
+    public function refreshNotifications(): void
+    {
+        if (!$this->canViewAdminNotifications()) {
+            return;
+        }
+
+        $current = $this->unreadCount;
+
+        if ($current > $this->knownUnreadCount) {
+            $this->dispatch('notification-received', [
+                'title' => 'New admin notification',
+                'count' => $current - $this->knownUnreadCount,
+            ]);
+        }
+
+        $this->knownUnreadCount = $current;
+    }
+
+    public function markAsRead(int $id): void
+    {
+        $this->ensureAdmin();
+
+        Notifications::query()
+            ->where('role', 'admin')
+            ->whereKey($id)
+            ->where('is_seen', false)
+            ->update([
+                'is_seen' => true,
+                'read_at' => now(),
+            ]);
+
+        $this->knownUnreadCount = $this->unreadCount;
+    }
+
+    public function markAllAsRead(): void
+    {
+        $this->ensureAdmin();
+
+        Notifications::query()
+            ->where('role', 'admin')
+            ->where('is_seen', false)
+            ->update([
+                'is_seen' => true,
+                'read_at' => now(),
+            ]);
+
+        $this->knownUnreadCount = 0;
+    }
+
+    public function openNotification(int $id): void
+    {
+        $this->ensureAdmin();
+
+        $notification = Notifications::query()
+            ->where('role', 'admin')
+            ->whereKey($id)
+            ->first();
+
+        if (!$notification) {
+            return;
+        }
+
+        if (!$notification->is_seen) {
+            Notifications::query()
+                ->whereKey($notification->id)
+                ->where('is_seen', false)
+                ->update([
+                    'is_seen' => true,
+                    'read_at' => now(),
+                ]);
+        }
+
+        $item = collect($this->items)->first(
+            fn (array $item): bool => (int) $item['notification']->id === (int) $notification->id
+        );
+
+        $this->knownUnreadCount = $this->unreadCount;
+        $this->redirect($item['url'] ?? route('admin.orders'));
+    }
 };
 ?>
 
-<div>
+<div wire:poll.10s="refreshNotifications" class="relative"
+    x-data="{ dropdownOpen: false, soundOn: localStorage.getItem('offerzone_notification_sound') === '1' }"
+    @click.outside="dropdownOpen = false">
 
-    <div wire:poll.15s class="relative" x-data="{ dropdownOpen: false }" @click.outside="dropdownOpen = false">
-        <button
-            class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border dark:bg-background bg-white text-primary text-lg group"
-            @click.prevent="dropdownOpen = ! dropdownOpen;">
+    <button type="button" @click="dropdownOpen = !dropdownOpen" aria-label="Admin notifications"
+        class="relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-white text-lg text-primary group dark:bg-background">
 
-            @if ($this->notification()->count() > 0)
-                <span class="absolute top-0.5 right-0 z-1 h-2 w-2 rounded-full bg-primary flex">
-                    <span
-                        class="absolute -z-1 inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75"></span>
-                </span>
-            @endif
-
-            <i class="ri-notification-3-line"></i>
-        </button>
-
-        <!-- Dropdown Start -->
-        @if ($this->notification()->count() > 0)
-            <div x-show="dropdownOpen"
-                class="shadow-md absolute -right-40 mt-5 flex w-80 md:w-md h-96 flex-col rounded-md md:rounded-lg border border-border bg-white dark:bg-sidebar md:right-0"
-                x-cloak x-transition :class="dropdownOpen ? '' : 'hidden'">
-                <div class="mb-3 flex items-center justify-between border-b border-border p-3">
-                    <h5 class="text-base md:text-lg font-semibold text-card-foreground">Notification &nbsp;&nbsp;
-                        <span
-                            class="bg-primary text-white px-2 py-1 rounded-full text-xs font-semibold tracking-wide">{{ $this->notification()->count() }}</span>
-                    </h5>
-
-                    <button @click="dropdownOpen = false" class="text-destructive cursor-pointer ">
-                        <i class="ri-close-large-line font-black"></i>
-                    </button>
-                </div>
-
-                <ul
-                    class="custom-scrollbar flex h-auto flex-col overflow-y-auto scrollbar-thin scrollbar-thumb-primary divide-y divide-border/70">
-                    @foreach ($this->notification() as $key => $notification)
-                        <!-- This is for Add Balance Request -->
-                        @if ($notification->type === 'deposit')
-                            @php
-                                $depositInfo = \App\Models\AddBalance::where('id', $notification->service_id)->first();
-                            @endphp
-
-                            <li>
-                                <a class="relative flex gap-3 px-3.5 py-3 transition-all hover:bg-gray-200/50 dark:hover:bg-gray-500/20"
-                                    href="{{ route('admin.add-balance-details', $depositInfo->id) }}">
-
-                                    <span
-                                        class="flex items-center justify-center h-10 w-10 shrink-0 rounded bg-emerald-500 shadow-[0_3px_7px] shadow-emerald-500/40">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                            stroke-linecap="round" stroke-linejoin="round"
-                                            class="lucide lucide-wallet h-6 w-6 text-white" aria-hidden="true">
-                                            <path
-                                                d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1">
-                                            </path>
-                                            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
-                                        </svg>
-                                    </span>
-
-                                    <div class="block">
-                                        <!-- title -->
-                                        <span
-                                            class="text-sm font-semibold text-foreground line-clamp-1 flex items-center gap-3">
-                                            {{ $notification->title }}
-                                            <span
-                                                class="text-xs tracking-wide bg-emerald-500/10 px-2 py-0.5 rounded-md text-emerald-500 font-semibold">New</span></span>
-
-                                        <span class="text-[13px] text-foreground">Amount:
-                                            {{ $depositInfo->amount }} Taka</span>
-
-                                    </div>
-
-                                    <span
-                                        class="absolute bottom-2.5 right-1.5 md:right-3 text-xs text-white rounded-sm tracking-wide bg-sky-500 px-2 py-0.5 font-semibold">
-                                        {{ $notification->created_at->diffForHumans() }}
-                                    </span>
-                                </a>
-                            </li>
-
-                            <!-- This is for Mobile Recharge Request -->
-                        @elseif ($notification->type === 'recharge')
-                            @php
-                                $rechargeInfo = \App\Models\MobileRecharge::where(
-                                    'id',
-                                    $notification->service_id,
-                                )->first();
-                            @endphp
-                            <li>
-                                <a class="relative flex gap-3 px-3.5 py-3 transition-all hover:bg-gray-200/50 dark:hover:bg-gray-500/20"
-                                    href="{{ route('admin.mobile-recharge-request') }}">
-
-                                    <span
-                                        class="flex items-center justify-center h-10 w-10 shrink-0 rounded bg-purple-500 shadow-[0_3px_7px] shadow-purple-500/40">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                            stroke-linecap="round" stroke-linejoin="round"
-                                            class="lucide lucide-smartphone h-6 w-6 text-white" aria-hidden="true">
-                                            <rect width="14" height="20" x="5" y="2" rx="2"
-                                                ry="2">
-                                            </rect>
-                                            <path d="M12 18h.01"></path>
-                                        </svg>
-                                    </span>
-
-                                    <div class="block">
-                                        <!-- title -->
-                                        <span
-                                            class="text-sm font-semibold text-foreground line-clamp-1 flex items-center gap-3">
-                                            {{ $notification->title }}
-                                            <span
-                                                class="text-xs tracking-wide bg-purple-500/10 px-2 py-0.5 rounded-md text-purple-500 font-semibold">New</span></span>
-
-                                        <span class="text-[13px] text-foreground">Amount:
-                                            {{ $rechargeInfo->amount }}
-                                            Taka</span>
-
-                                    </div>
-
-                                    <span
-                                        class="absolute bottom-2.5 right-1.5 text-xs text-white rounded-sm tracking-wide bg-sky-500 px-2 py-0.5 font-semibold">
-                                        {{ $notification->created_at->diffForHumans() }}
-                                    </span>
-                                </a>
-                            </li>
-
-                            <!-- This is for Brilliant recharge -->
-                        @elseif ($notification->type === 'brilliant_recharge')
-                            @php
-                                $brilliantInfo = \App\Models\BrilliantRecharge::where(
-                                    'id',
-                                    $notification->service_id,
-                                )->first();
-                            @endphp
-                            <li>
-                                <a class="relative flex gap-3 px-3.5 py-3 transition-all hover:bg-gray-200/50 dark:hover:bg-gray-500/20"
-                                    href="{{ route('admin.brilliant-recharge-request') }}">
-
-                                    <span
-                                        class="flex items-center justify-center h-10 w-10 shrink-0 rounded bg-rose-500 shadow-[0_3px_7px] shadow-rose-500/40">
-
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                            stroke-linecap="round" stroke-linejoin="round"
-                                            class="icon icon-tabler icons-tabler-outline icon-tabler-credit-card  h-6 w-6 text-white">
-                                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                            <path
-                                                d="M3 8a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -8" />
-                                            <path d="M3 10l18 0" />
-                                            <path d="M7 15l.01 0" />
-                                            <path d="M11 15l2 0" />
-                                        </svg>
-                                    </span>
-
-                                    <div class="block">
-                                        <!-- title -->
-                                        <span
-                                            class="text-sm mb-1 font-semibold text-foreground line-clamp-1 flex items-center gap-3">
-                                            {{ $notification->title }}
-                                            <span
-                                                class="text-xs tracking-wide bg-rose-500/10 px-2 py-0.5 rounded-md text-rose-500 font-semibold">New</span></span>
-
-                                        <span class="text-[13px] text-foreground">
-                                            Amount: {{ $brilliantInfo->amount }} Taka
-                                        </span>
-                                    </div>
-
-                                    <span
-                                        class="absolute bottom-2.5 right-1.5 text-xs text-white rounded-sm tracking-wide bg-sky-500 px-2 py-0.5 font-semibold">
-                                        {{ $notification->created_at->diffForHumans() }}
-                                    </span>
-                                </a>
-                            </li>
-
-                            <!-- This is for Bill Payment -->
-                        @elseif ($notification->type === 'bill_payment')
-                            @php
-                                $billPaymentInfo = \App\Models\BillPayment::where(
-                                    'id',
-                                    $notification->service_id,
-                                )->first();
-                            @endphp
-                            <li>
-                                <a class="relative flex gap-3 px-3.5 py-3 transition-all hover:bg-gray-200/50 dark:hover:bg-gray-500/20"
-                                    href="{{ route('admin.bill-payment-details', $notification->service_id) }}">
-
-                                    <span
-                                        class="flex items-center justify-center h-10 w-10 shrink-0 rounded bg-pink-500 shadow-[0_3px_7px] shadow-pink-500/40">
-
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                            stroke-linecap="round" stroke-linejoin="round"
-                                            class="icon icon-tabler icons-tabler-outline icon-tabler-receipt w-6 h-6 text-white">
-                                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                            <path
-                                                d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2m4 -14h6m-6 4h6m-2 4h2" />
-                                        </svg>
-                                    </span>
-
-                                    <div class="block">
-                                        <!-- title -->
-                                        <span
-                                            class="text-sm mb-1 font-semibold text-foreground line-clamp-1 flex items-center gap-3">
-                                            {{ $notification->title }}
-                                            <span
-                                                class="text-xs tracking-wide bg-pink-500/10 px-2 py-0.5 rounded-md text-pink-500 font-semibold">New</span></span>
-
-                                        <span class="text-[13px] text-foreground">
-                                            Amount: {{ $billPaymentInfo->amount }} Taka
-                                        </span>
-                                    </div>
-
-                                    <span
-                                        class="absolute bottom-2.5 right-1.5 text-xs text-white rounded-sm tracking-wide bg-sky-500 px-2 py-0.5 font-semibold">
-                                        {{ $notification->created_at->diffForHumans() }}
-                                    </span>
-                                </a>
-                            </li>
-
-                            <!-- This is for Sim package & Diamond purchase -->
-                        @elseif ($notification->type === 'order')
-                            @php
-                                $orderInfo = \App\Models\OrderList::where('id', $notification->service_id)->first();
-                            @endphp
-                            <li>
-                                <a class="relative flex gap-3 px-3.5 py-3 transition-all hover:bg-gray-200/50 dark:hover:bg-gray-500/20"
-                                    href="{{ route('admin.order-details', $orderInfo->order_id) }}">
-
-                                    @if ($orderInfo->order_type === 'gaming_package')
-                                        <span
-                                            class="flex items-center justify-center h-10 w-10 shrink-0 rounded bg-cyan-500 shadow-[0_3px_7px] shadow-cyan-500/40">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                                viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                                class="icon icon-tabler icons-tabler-outline icon-tabler-diamond w-6 h-6 text-white">
-                                                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                                <path d="M6 5h12l3 5l-8.5 9.5a.7 .7 0 0 1 -1 0l-8.5 -9.5l3 -5" />
-                                                <path d="M10 12l-2 -2.2l.6 -1" />
-                                            </svg>
-                                        </span>
-                                    @else
-                                        <span
-                                            class="flex items-center justify-center h-10 w-10 shrink-0 rounded bg-amber-500 shadow-[0_3px_7px] shadow-amber-500/40">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                                viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                                class="icon icon-tabler icons-tabler-outline icon-tabler-device-sim w-6 h-6 text-white">
-                                                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                                <path
-                                                    d="M6 3h8.5l4.5 4.5v12.5a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1v-16a1 1 0 0 1 1 -1" />
-                                                <path d="M9 11h3v6" />
-                                                <path d="M15 17v.01" />
-                                                <path d="M15 14v.01" />
-                                                <path d="M15 11v.01" />
-                                                <path d="M9 14v.01" />
-                                                <path d="M9 17v.01" />
-                                            </svg>
-                                        </span>
-                                    @endif
-
-                                    <span class="block">
-                                        <!-- title -->
-                                        <span
-                                            class="text-sm mb-1 font-semibold text-foreground line-clamp-1 flex items-center gap-3">
-                                            {{ $notification->title }}
-                                            <span
-                                                class="text-xs tracking-wide bg-amber-500/10 px-2 py-0.5 rounded-md text-amber-500 font-semibold">New</span></span>
-
-                                        <span class="text-[13px] text-foreground line-clamp-1">
-                                            {{ $orderInfo->title }}
-                                        </span>
-
-                                    </span>
-
-                                    <span
-                                        class="absolute bottom-2.5 right-1.5 text-xs text-white rounded-sm tracking-wide bg-sky-500 px-2 py-0.5 font-semibold">
-                                        {{ $notification->created_at->diffForHumans() }}
-                                    </span>
-                                </a>
-                            </li>
-                        @endif
-                    @endforeach
-
-                </ul>
-            </div>
+        @if ($this->unreadCount > 0)
+            <span
+                class="absolute -top-1 -right-1 z-10 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+                {{ $this->unreadCount > 99 ? '99+' : $this->unreadCount }}
+            </span>
         @endif
-        <!-- Dropdown End -->
-    </div>
 
+        <i class="ri-notification-3-line"></i>
+    </button>
+
+    <div x-show="dropdownOpen" x-cloak x-transition
+        class="absolute right-0 z-50 mt-4 flex h-96 max-h-[70vh] w-80 flex-col rounded-md border border-border bg-white shadow-md md:w-96 md:rounded-lg dark:bg-sidebar">
+        <div class="flex items-center justify-between gap-2 border-b border-border p-3">
+            <h5 class="flex items-center gap-2 text-base font-semibold text-card-foreground md:text-lg">
+                Notification
+                @if ($this->unreadCount > 0)
+                    <span class="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold tracking-wide text-white">
+                        {{ $this->unreadCount }}
+                    </span>
+                @endif
+            </h5>
+
+            <div class="flex items-center gap-1.5">
+                @if ($this->unreadCount > 0)
+                    <button type="button" wire:click="markAllAsRead"
+                        class="cursor-pointer whitespace-nowrap text-[11px] font-semibold text-primary hover:underline">
+                        Mark all read
+                    </button>
+                @endif
+
+                <button type="button"
+                    @click.stop="soundOn = !soundOn; localStorage.setItem('offerzone_notification_sound', soundOn ? '1' : '0'); if (soundOn) window.offerZonePlayNotificationSound && window.offerZonePlayNotificationSound();"
+                    :title="soundOn ? 'Mute notification sound' : 'Enable notification sound'"
+                    :aria-label="soundOn ? 'Mute notification sound' : 'Enable notification sound'"
+                    class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-foreground/70 hover:bg-primary/10 hover:text-primary">
+                    <i class="ri-volume-up-line" x-show="soundOn"></i>
+                    <i class="ri-volume-mute-line" x-show="!soundOn"></i>
+                </button>
+
+                <button type="button" @click="dropdownOpen = false" aria-label="Close notifications"
+                    class="cursor-pointer text-destructive">
+                    <i class="ri-close-large-line font-black"></i>
+                </button>
+            </div>
+        </div>
+
+        <ul
+            class="custom-scrollbar flex flex-auto flex-col divide-y divide-border/70 overflow-y-auto scrollbar-thin scrollbar-thumb-primary">
+            @forelse ($this->items as $item)
+                @php($notification = $item['notification'])
+                <li wire:key="admin-notification-{{ $notification->id }}"
+                    class="relative {{ !$notification->is_seen ? 'bg-primary/5' : '' }}">
+                    <a href="{{ $item['url'] }}"
+                        wire:click.prevent="openNotification({{ $notification->id }})"
+                        class="relative flex gap-3 px-3.5 py-3 pr-10 transition-all hover:bg-gray-200/50 dark:hover:bg-gray-500/20">
+
+                        <span
+                            class="flex h-10 w-10 shrink-0 items-center justify-center rounded text-white shadow-sm {{ $item['color'] }}">
+                            <i class="{{ $item['icon'] }} text-lg"></i>
+                        </span>
+
+                        <div class="block min-w-0 flex-1">
+                            <span
+                                class="flex items-center gap-2 text-sm font-semibold text-foreground">
+                                <span class="line-clamp-1">{{ $notification->title }}</span>
+                                @if (!$notification->is_seen)
+                                    <span
+                                        class="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-primary">New</span>
+                                @else
+                                    <span
+                                        class="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground">Read</span>
+                                @endif
+                            </span>
+
+                            <p class="mt-0.5 line-clamp-2 text-[12px] leading-snug text-foreground/80">
+                                {{ $item['detail'] }}
+                            </p>
+
+                            <span class="mt-1 inline-block text-[10px] text-muted-foreground">
+                                {{ $notification->created_at?->diffForHumans() }}
+                            </span>
+                        </div>
+                    </a>
+
+                    @if (!$notification->is_seen)
+                        <button type="button" wire:click="markAsRead({{ $notification->id }})"
+                            title="Mark as read" aria-label="Mark notification as read"
+                            class="absolute right-2 bottom-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md bg-primary/10 text-primary transition-colors hover:bg-primary hover:text-white">
+                            <i class="ri-check-line text-xs"></i>
+                        </button>
+                    @endif
+                </li>
+            @empty
+                <li class="flex flex-1 flex-col items-center justify-center gap-1 px-4 py-10 text-center text-muted-foreground">
+                    <i class="ri-notification-off-line text-3xl"></i>
+                    <span class="text-sm">No notifications yet</span>
+                </li>
+            @endforelse
+        </ul>
+    </div>
 </div>

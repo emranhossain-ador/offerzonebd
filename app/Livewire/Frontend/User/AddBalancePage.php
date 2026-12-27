@@ -6,6 +6,10 @@ use App\Models\AddBalance;
 use App\Models\Notifications;
 use App\Models\PaymentMethod;
 use App\Models\Transactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -99,58 +103,82 @@ class AddBalancePage extends Component
 
     public function addbalance()
     {
-        // 1. Validation
         $this->validate([
             'trx_id' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{6,100}$/'],
             'amount' => ['required', 'integer', 'min:1', 'max:1000000'],
             'pay_method_id' => ['required', 'integer', 'exists:payment_methods,id,status,active'],
         ]);
 
-        $insert = AddBalance::create([
-            'user_id' => _auth()->id,
-            'amount' => $this->amount,
-            'trx_id' => $this->trx_id,
-            'payment_method' => $this->pay_method_name,
-            'payment_number' => $this->payment_number,
-        ]);
+        $requestData = DB::transaction(function (): array {
+            $user = auth()->user();
+            $paymentMethod = PaymentMethod::query()
+                ->whereKey($this->pay_method_id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if($insert)
-        {
-            //Add Transactions data
-            $transactionData = Transactions::create([
-                'user_id' => _auth()->id,
-                'service_id' => $insert->id,
+            $duplicateReference = AddBalance::query()
+                ->where('payment_method', $paymentMethod->name)
+                ->where('trx_id', $this->trx_id)
+                ->whereIn('status', ['pending', 'approved'])
+                ->exists();
+
+            if ($duplicateReference) {
+                throw ValidationException::withMessages([
+                    'trx_id' => 'This payment reference is already attached to an active or approved request.',
+                ]);
+            }
+
+            $balanceRequest = AddBalance::create([
+                'user_id' => $user->id,
+                'amount' => $this->amount,
+                'trx_id' => $this->trx_id,
+                'payment_method' => $paymentMethod->name,
+                'payment_number' => $paymentMethod->pay_number,
+            ]);
+
+            Transactions::create([
+                'user_id' => $user->id,
+                'service_id' => $balanceRequest->id,
                 'type' => 'deposit',
             ]);
 
             Notifications::create([
                 'title' => 'Wallet balance request submitted',
-                'user_id' => _auth()->id,
-                'service_id' => $insert->id,
+                'user_id' => $user->id,
+                'service_id' => $balanceRequest->id,
                 'type' => 'deposit',
                 'role' => 'admin',
+                'description' => Str::limit($user->username, 40) . ' requested ৳' . number_format((float) $balanceRequest->amount, 2)
+                    . ' (request #' . $balanceRequest->id . ', reference ' . Str::limit($balanceRequest->trx_id, 60) . ').',
                 'is_seen' => false,
             ]);
 
+            return [
+                'id' => $balanceRequest->id,
+                'amount' => (float) $balanceRequest->amount,
+                'trx_id' => $balanceRequest->trx_id,
+                'username' => $user->username,
+            ];
+        });
 
-            try {
-                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
-                    ['en' => 'New wallet balance request'],
-                    ['en' => 'A wallet recharge request of ৳' . number_format((float) $this->amount, 2) . ' requires review.'],
-                    route('admin.add-balance')
-                );
-            } catch (\Exception $e) {
-                \Log::error('OneSignal Notification trigger error: ' . $e->getMessage());
-            }
-
-
-            if($transactionData){
-                
-                session()->flash('success', 'Wallet balance request submitted successfully.');
-                return redirect(route('user.home', ['username' => $this->username]));
-            }
-
+        try {
+            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                ['en' => 'New balance request'],
+                ['en' => '@' . $requestData['username'] . ' requested ৳' . number_format($requestData['amount'], 2)
+                    . '. Request #' . $requestData['id'] . ', payment reference ' . $requestData['trx_id'] . '.'],
+                route('admin.add-balance-details', ['id' => $requestData['id']]),
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('Balance request push notification failed after commit.', [
+                'request_id' => $requestData['id'],
+                'exception' => $exception::class,
+            ]);
         }
+
+        session()->flash('success', 'Wallet balance request submitted successfully.');
+
+        return redirect()->route('user.home', ['username' => $this->username]);
     }
 
 

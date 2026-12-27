@@ -11,6 +11,37 @@ const swal = Swal;
 Alpine.plugin(collapse)
 Alpine.plugin(Clipboard)
 
+// Optional notification sound (enabled from Notification Settings).
+let offerZoneAudioContext = null;
+window.offerZonePlayNotificationSound = function () {
+    try {
+        if (localStorage.getItem('offerzone_notification_sound') !== '1') return;
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        offerZoneAudioContext = offerZoneAudioContext || new AudioContextClass();
+        if (offerZoneAudioContext.state === 'suspended') {
+            offerZoneAudioContext.resume().catch(() => {});
+        }
+
+        const ctx = offerZoneAudioContext;
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.28);
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start();
+        oscillator.stop(ctx.currentTime + 0.3);
+    } catch (error) {
+        // Notification sound is optional and must not break in-app notifications.
+    }
+};
+
 
 // Handle copy button
 $(document).on('click', '.copyBtn', function () {
@@ -110,19 +141,16 @@ Livewire.on('home-success-alert', ({ title }) => {
 
 
 
+// Keep live notification polling silent; play sound only if enabled in settings.
+Livewire.on('notification-received', () => {
+    window.offerZonePlayNotificationSound();
+});
+
 Livewire.start()
 
 // Register the application-owned service worker once.
-const supportsServiceWorker = 'serviceWorker' in navigator
-    && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
-
-if (supportsServiceWorker) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error) => {
-            console.warn('PWA service worker registration failed:', error);
-        });
-    });
-}
+// OneSignal SDK registers OneSignalSDKWorker.js as the root service worker.
+// Do not register /sw.js separately; two root-scope workers would conflict.
 
 let deferredPwaInstallPrompt = null;
 

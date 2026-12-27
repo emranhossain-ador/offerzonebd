@@ -4,6 +4,9 @@ use Livewire\Component;
 use App\Models\BillPayment;
 use App\Models\User;
 use App\Models\Notifications;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 new class extends Component {
     public int $id;
@@ -24,30 +27,78 @@ new class extends Component {
             'failed_reason' => 'required',
         ]);
 
-        $billPayment = BillPayment::with('operator')->whereKey($this->id)->first();
+        $reason = trim($this->failed_reason);
+        $result = DB::transaction(function () use ($reason): ?array {
+            $billPayment = BillPayment::query()->lockForUpdate()->find($this->id);
 
-        if (!$billPayment || $billPayment->status !== 'pending') {
+            if (!$billPayment || $billPayment->status !== 'pending') {
+                return null;
+            }
+
+            $updated = BillPayment::query()
+                ->whereKey($billPayment->id)
+                ->where('status', 'pending')
+                ->update(['status' => 'failed']);
+
+            if ($updated !== 1) {
+                return null;
+            }
+
+            $user = User::query()->lockForUpdate()->findOrFail($billPayment->user_id);
+            $user->increment('balance', $billPayment->amount);
+            $user->refresh();
+            $balanceAfter = number_format((float) $user->balance, 2);
+
+            $description = 'বিল পেমেন্টটি ব্যর্থ হয়েছে। ৳' . number_format((float) $billPayment->amount, 2)
+                . ' আপনার ওয়ালেটে ফেরত দেওয়া হয়েছে। বর্তমান ব্যালেন্স ৳' . $balanceAfter
+                . '। কারণ: ' . Str::limit($reason, 80) . ' Request #' . $billPayment->id . '.';
+
+            Notifications::create([
+                'title' => 'বিল পেমেন্ট রিকোয়েস্টটি বাতিল হয়েছে',
+                'user_id' => $user->id,
+                'service_id' => $billPayment->id,
+                'type' => 'bill_payment',
+                'description' => $description,
+                'is_seen' => false,
+            ]);
+
+            return [
+                'user_id' => (string) $user->id,
+                'username' => $user->username,
+                'request_id' => $billPayment->id,
+                'amount' => number_format((float) $billPayment->amount, 2),
+                'balance' => $balanceAfter,
+                'reason' => $reason,
+                'description' => $description,
+            ];
+        });
+
+        if ($result === null) {
+            $this->dispatch('status-alert', [
+                'title' => 'Request already processed',
+                'text' => 'This bill payment is no longer pending.',
+                'icon' => 'info',
+            ]);
+
             return;
         }
 
-        $updated = BillPayment::whereKey($this->id)
-            ->where('status', 'pending')
-            ->update(['status' => 'failed']);
-
-        if ($updated !== 1) {
-            return;
+        try {
+            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                ['en' => 'Bill Payment Failed'],
+                ['en' => 'Your bill payment of ৳' . $result['amount'] . ' failed. Reason: '
+                    . $result['reason'] . ' Current balance: ৳' . $result['balance']
+                    . '. Request #' . $result['request_id']
+                    . '. The amount was refunded to your balance.'],
+                route('transactions', ['username' => $result['username']]),
+                [$result['user_id']],
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('Bill payment failure push notification failed after commit.', [
+                'request_id' => $result['request_id'],
+                'exception' => $exception::class,
+            ]);
         }
-
-        User::whereKey($billPayment->user_id)->increment('balance', $billPayment->amount);
-        // Notification
-        Notifications::create([
-            'title' => 'বিল পেমেন্ট রিকোয়েস্টটি বাতিল হয়েছে',
-            'user_id' => $this->user_id,
-            'service_id' => $this->id,
-            'type' => 'bill_payment',
-            'description' => $this->failed_reason,
-            'is_seen' => false,
-        ]);
 
         $this->dispatch('popup-alert', [
             'title' => 'Bill Payment Failed!',

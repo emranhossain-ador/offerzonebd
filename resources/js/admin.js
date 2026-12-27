@@ -4,6 +4,37 @@ import Swal from 'sweetalert2';
 
 window.Swal = Swal;
 
+// Optional notification sound (enabled from Notification Settings or header toggle).
+let offerZoneAudioContext = null;
+window.offerZonePlayNotificationSound = function () {
+    try {
+        if (localStorage.getItem('offerzone_notification_sound') !== '1') return;
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+
+        offerZoneAudioContext = offerZoneAudioContext || new AudioContextClass();
+        if (offerZoneAudioContext.state === 'suspended') {
+            offerZoneAudioContext.resume().catch(() => {});
+        }
+
+        const ctx = offerZoneAudioContext;
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.28);
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start();
+        oscillator.stop(ctx.currentTime + 0.3);
+    } catch (error) {
+        // Notification sound is optional and must not break in-app notifications.
+    }
+};
+
 // Livewire initialization এবং Event Listeners
 document.addEventListener('livewire:init', () => {
 
@@ -109,6 +140,11 @@ document.addEventListener('livewire:init', () => {
             timer: 4000,
             timerProgressBar: true,
         });
+    });
+
+    // Keep live notification polling silent; play sound only if enabled.
+    Livewire.on('notification-received', () => {
+        window.offerZonePlayNotificationSound();
     });
 
 });

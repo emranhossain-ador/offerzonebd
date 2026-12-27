@@ -80,7 +80,7 @@ Route::middleware(['auth','user','username.owner'])->where(['role' => '^(?!admin
 });
 
 
-Route::get('/send-notification', [SendNotification::class, 'sendNotification'])->name('send-notification');
+Route::middleware(['auth', 'admin'])->post('/send-notification', [SendNotification::class, 'sendNotification'])->name('send-notification');
 
 // Socialite
 Route::controller(SocialiteController::class)->group(function (){

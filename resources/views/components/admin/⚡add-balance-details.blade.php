@@ -3,8 +3,12 @@
 use Livewire\Component;
 use App\Models\User;
 use App\Models\AddBalance;
+use App\Models\PaymentMethod;
 use App\Models\Transactions;
 use App\Models\Notifications;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 new class extends Component {
     public $recharge;
@@ -21,38 +25,127 @@ new class extends Component {
     // Handle approve recharge request
     public function approveRecharge()
     {
-        $rechargeRequest = AddBalance::find($this->recharge->id);
+        $approval = DB::transaction(function (): ?array {
+            $rechargeRequest = AddBalance::query()
+                ->lockForUpdate()
+                ->find($this->recharge->id);
 
-        if (!$rechargeRequest || $rechargeRequest->status !== 'pending') {
-            $this->dispatch('recharge-rejected', ['url' => route('admin.add-balance')]);
+            if (!$rechargeRequest || $rechargeRequest->status !== 'pending') {
+                return null;
+            }
+
+            PaymentMethod::query()
+                ->where('name', $rechargeRequest->payment_method)
+                ->lockForUpdate()
+                ->first();
+
+            $duplicateApprovedReference = AddBalance::query()
+                ->whereKeyNot($rechargeRequest->id)
+                ->where('payment_method', $rechargeRequest->payment_method)
+                ->where('trx_id', $rechargeRequest->trx_id)
+                ->where('status', 'approved')
+                ->exists();
+
+            if ($duplicateApprovedReference) {
+                return ['error' => 'duplicate_reference'];
+            }
+
+            $approved = AddBalance::query()
+                ->whereKey($rechargeRequest->id)
+                ->where('status', 'pending')
+                ->update(['status' => 'approved']);
+
+            if ($approved !== 1) {
+                return null;
+            }
+
+            $user = User::query()->lockForUpdate()->findOrFail($rechargeRequest->user_id);
+            $balanceBefore = (float) $user->balance;
+            $user->increment('balance', $rechargeRequest->amount);
+            $user->refresh();
+            $balanceAfter = (float) $user->balance;
+
+            $transaction = Transactions::query()
+                ->where('user_id', $user->id)
+                ->where('service_id', $rechargeRequest->id)
+                ->where('type', 'deposit')
+                ->lockForUpdate()
+                ->first();
+
+            $transactionData = [
+                'user_id' => $user->id,
+                'service_id' => $rechargeRequest->id,
+                'type' => 'deposit',
+                'balance_before' => number_format($balanceBefore, 2, '.', ''),
+                'balance_after' => number_format($balanceAfter, 2, '.', ''),
+                'status' => 'success',
+            ];
+
+            if ($transaction) {
+                $transaction->update($transactionData);
+            } else {
+                Transactions::create($transactionData);
+            }
+
+            $amount = number_format((float) $rechargeRequest->amount, 2);
+            $description = 'আপনার ৳' . $amount . ' ব্যালেন্স যোগ করার রিকোয়েস্ট অনুমোদিত হয়েছে। '
+                . 'নতুন ব্যালেন্স ৳' . number_format($balanceAfter, 2) . '। '
+                . 'Request #' . $rechargeRequest->id . ', reference ' . $rechargeRequest->trx_id . '.';
+
+            Notifications::create([
+                'title' => 'Balance Added Successfully',
+                'user_id' => $user->id,
+                'service_id' => $rechargeRequest->id,
+                'type' => 'deposit',
+                'description' => $description,
+                'is_seen' => false,
+            ]);
+
+            return [
+                'user_id' => (string) $user->id,
+                'username' => $user->username,
+                'request_id' => $rechargeRequest->id,
+                'amount' => $amount,
+                'balance_after' => number_format($balanceAfter, 2),
+                'trx_id' => $rechargeRequest->trx_id,
+            ];
+        });
+
+        if ($approval === null) {
+            $this->dispatch('status-alert', [
+                'title' => 'Request already processed',
+                'text' => 'This balance request is no longer pending.',
+                'icon' => 'info',
+            ]);
+
             return;
         }
 
-        $approved = AddBalance::whereKey($rechargeRequest->id)
-            ->where('status', 'pending')
-            ->update(['status' => 'approved']);
+        if (($approval['error'] ?? null) === 'duplicate_reference') {
+            $this->dispatch('status-alert', [
+                'title' => 'Payment reference already used',
+                'text' => 'Another balance request with this payment reference has already been approved.',
+                'icon' => 'warning',
+            ]);
 
-        if ($approved !== 1) {
             return;
         }
 
-        User::whereKey($rechargeRequest->user_id)->increment('balance', $rechargeRequest->amount);
-
-        $transation = Transactions::where('user_id', $this->recharge->user_id)->where('service_id', $rechargeRequest->id)->where('type', 'deposit')->first();
-
-        if ($transation) {
-            $transation->update(['status' => 'success']);
+        try {
+            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                ['en' => 'Balance Added Successfully'],
+                ['en' => 'Your balance request of ৳' . $approval['amount'] . ' was approved. '
+                    . 'Your new balance is ৳' . $approval['balance_after'] . '. Request #'
+                    . $approval['request_id'] . ', reference ' . $approval['trx_id'] . '.'],
+                route('transactions', ['username' => $approval['username']]),
+                [$approval['user_id']],
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('Balance approval push notification failed after commit.', [
+                'request_id' => $approval['request_id'],
+                'exception' => $exception::class,
+            ]);
         }
-
-        // Notification
-        Notifications::create([
-            'title' => 'রিচার্জ ব্যালেন্স অ্যাড হয়েছে',
-            'user_id' => $this->recharge->user_id,
-            'service_id' => $this->recharge->id,
-            'type' => 'deposit',
-            'description' => 'আপনার ৳' . number_format((float) $rechargeRequest->amount, 2) . ' ওয়ালেট রিচার্জ রিকোয়েস্টটি অনুমোদিত হয়েছে এবং আপনার ব্যালেন্সে যোগ করা হয়েছে।',
-            'is_seen' => false,
-        ]);
 
         $this->dispatch('recharge-approved', ['url' => route('admin.add-balance')]);
     }
@@ -60,27 +153,92 @@ new class extends Component {
     // Reject recharge request
     public function rejectRecharge()
     {
-        $rechargeRequest = AddBalance::find($this->recharge->id);
-
-        if ($rechargeRequest) {
-            $rechargeRequest->update(['status' => 'rejected', 'reject_reason' => $this->reject_reason]);
-        }
-
-        $transation = Transactions::where('user_id', $this->recharge->user_id)->where('service_id', $rechargeRequest->id)->where('type', 'deposit')->first();
-
-        if ($transation) {
-            $transation->update(['status' => 'failed']);
-        }
-
-        // Notification
-        Notifications::create([
-            'title' => 'ওয়ালেট রিচার্জ রিকোয়েস্টটি বাতিল করা হয়েছে',
-            'user_id' => $this->recharge->user_id,
-            'service_id' => $this->recharge->id,
-            'type' => 'deposit',
-            'description' => $this->reject_reason,
-            'is_seen' => false,
+        $this->validate([
+            'reject_reason' => ['required', 'string', 'max:255'],
         ]);
+
+        $reason = trim($this->reject_reason);
+        $rejection = DB::transaction(function () use ($reason): ?array {
+            $rechargeRequest = AddBalance::query()
+                ->lockForUpdate()
+                ->find($this->recharge->id);
+
+            if (!$rechargeRequest || $rechargeRequest->status !== 'pending') {
+                return null;
+            }
+
+            $rejected = AddBalance::query()
+                ->whereKey($rechargeRequest->id)
+                ->where('status', 'pending')
+                ->update([
+                    'status' => 'rejected',
+                    'reject_reason' => $reason,
+                ]);
+
+            if ($rejected !== 1) {
+                return null;
+            }
+
+            Transactions::query()
+                ->where('user_id', $rechargeRequest->user_id)
+                ->where('service_id', $rechargeRequest->id)
+                ->where('type', 'deposit')
+                ->update(['status' => 'failed']);
+
+            $user = User::query()->lockForUpdate()->findOrFail($rechargeRequest->user_id);
+            $currentBalance = number_format((float) $user->balance, 2);
+            $amount = number_format((float) $rechargeRequest->amount, 2);
+            $description = 'আপনার ৳' . $amount . ' ব্যালেন্স রিকোয়েস্টটি বাতিল করা হয়েছে। '
+                . 'কারণ: ' . Str::limit($reason, 80) . ' বর্তমান ব্যালেন্স ৳' . $currentBalance . '. '
+                . 'Request #' . $rechargeRequest->id
+                . ', reference ' . Str::limit($rechargeRequest->trx_id, 60) . '.';
+
+            Notifications::create([
+                'title' => 'Balance Request Rejected',
+                'user_id' => $rechargeRequest->user_id,
+                'service_id' => $rechargeRequest->id,
+                'type' => 'deposit',
+                'description' => $description,
+                'is_seen' => false,
+            ]);
+
+            return [
+                'user_id' => (string) $user->id,
+                'username' => $user->username,
+                'request_id' => $rechargeRequest->id,
+                'amount' => $amount,
+                'balance' => $currentBalance,
+                'trx_id' => $rechargeRequest->trx_id,
+                'reason' => $reason,
+            ];
+        });
+
+        if ($rejection === null) {
+            $this->dispatch('status-alert', [
+                'title' => 'Request already processed',
+                'text' => 'This balance request is no longer pending.',
+                'icon' => 'info',
+            ]);
+
+            return;
+        }
+
+        try {
+            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                ['en' => 'Balance Request Rejected'],
+                ['en' => 'Your balance request of ৳' . $rejection['amount'] . ' was rejected. Reason: '
+                    . $rejection['reason'] . ' Current balance: ৳' . $rejection['balance']
+                    . '. Request #' . $rejection['request_id']
+                    . ', reference ' . $rejection['trx_id'] . '.'],
+                route('transactions', ['username' => $rejection['username']]),
+                [$rejection['user_id']],
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('Balance rejection push notification failed after commit.', [
+                'request_id' => $rejection['request_id'],
+                'exception' => $exception::class,
+            ]);
+        }
 
         $this->dispatch('recharge-rejected', ['url' => route('admin.add-balance')]);
     }

@@ -76,9 +76,14 @@ This report documents the Phase 5 push notification and wallet balance enhanceme
 
 ### Permission handling
 
-- Removed automatic permission prompts from customer and admin layouts.
+- Removed automatic permission prompts from public, customer, and admin layouts.
+- Disabled OneSignal's default floating `notifyButton` bell icon.
+- Added explicit Enable Notifications buttons that call the OneSignal permission prompt only after a user click.
+- Added default OneSignal sound fields for supported platforms in the REST payload.
 - Permission should now be requested from an explicit notification-permission user action when the UI provides one.
-- Existing OneSignal role tagging behavior is preserved.
+- Existing OneSignal role tagging behavior is preserved as fallback.
+- Admin browser sessions now set OneSignal external alias `external_id` to the Laravel admin user ID.
+- Server notifications prefer `include_external_user_ids` for active admins and fall back to `role=admin` tag targeting.
 
 ### Trigger consistency
 

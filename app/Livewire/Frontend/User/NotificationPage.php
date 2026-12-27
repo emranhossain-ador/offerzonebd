@@ -63,12 +63,36 @@ class NotificationPage extends Component
             ->firstOrFail();
 
         if (! $notification->is_seen) {
-            $notification->update(['is_seen' => true,]);
+            $notification->update([
+                'is_seen' => true,
+                'read_at' => now(),
+            ]);
         }
 
         $this->selectedNotification = $notification;
         $this->showNotification = true;
 
+    }
+
+    public function markAllAsRead(): void
+    {
+        Notifications::query()
+            ->where('user_id', _auth()->id)
+            ->where('role', 'user')
+            ->where('is_seen', false)
+            ->update([
+                'is_seen' => true,
+                'read_at' => now(),
+            ]);
+    }
+
+    public function notificationUrl(Notifications $notification): string
+    {
+        return match ($notification->type) {
+            'order' => route('my-orders', ['username' => $this->username]),
+            'deposit', 'recharge', 'brilliant_recharge', 'bill_payment' => route('transactions', ['username' => $this->username]),
+            default => route('notification-page', ['username' => $this->username]),
+        };
     }
 
 

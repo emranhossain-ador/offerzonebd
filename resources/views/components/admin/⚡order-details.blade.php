@@ -3,6 +3,9 @@
 use App\Models\OrderList;
 use App\Models\User;
 use App\Models\Notifications;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Livewire\Component;
 
 new class extends Component {
@@ -11,38 +14,67 @@ new class extends Component {
 
     public function orderDelivered($id)
     {
-        // Handle order delivered logic
-        $order = OrderList::find($id);
+        $result = DB::transaction(function () use ($id): ?array {
+            $order = OrderList::query()->lockForUpdate()->find($id);
 
-        if (!$order || $order->status !== 'pending') {
+            if (!$order || $order->status !== 'pending') {
+                return null;
+            }
+
+            $updated = OrderList::query()
+                ->whereKey($order->id)
+                ->where('status', 'pending')
+                ->update(['status' => 'delivered']);
+
+            if ($updated !== 1) {
+                return null;
+            }
+
+            $orderTitle = Str::limit($order->title, 60);
+            if ($order->order_type === 'sim_package') {
+                $description = 'আপনার "' . $orderTitle . '" প্যাকেজের অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে। প্যাকেজটি '
+                    . $order->offer_number . ' নম্বরে অ্যাক্টিভ করা হয়েছে। অনুগ্রহ করে আপনার নম্বরটি চেক করুন।';
+            } else {
+                $description = 'আপনার "' . $orderTitle . '" প্যাকেজের অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে। অনুগ্রহ করে ডেলিভারি তথ্যটি চেক করুন।';
+            }
+
+            Notifications::create([
+                'title' => 'অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে',
+                'user_id' => $order->user_id,
+                'service_id' => $order->id,
+                'type' => 'order',
+                'description' => $description . ' Request #' . $order->order_id . '.',
+                'is_seen' => false,
+            ]);
+
+            $user = User::query()->findOrFail($order->user_id);
+
+            return [
+                'user_id' => (string) $user->id,
+                'username' => $user->username,
+                'order_id' => $order->order_id,
+                'title' => $order->title,
+                'description' => $description,
+            ];
+        });
+
+        if ($result === null) {
             return;
         }
 
-        $updated = OrderList::whereKey($id)
-            ->where('status', 'pending')
-            ->update(['status' => 'delivered']);
-
-        if ($updated !== 1) {
-            return;
+        try {
+            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                ['en' => 'Order Delivered'],
+                ['en' => $result['description'] . ' Order #' . $result['order_id'] . '.'],
+                route('my-orders', ['username' => $result['username']]),
+                [$result['user_id']],
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('Order delivery push notification failed after commit.', [
+                'order_id' => $result['order_id'],
+                'exception' => $exception::class,
+            ]);
         }
-
-        $order->refresh();
-
-        if ($this->orderDetails->order_type == 'sim_package') {
-            $des = 'আপনার "' . $order->title . '" প্যাকেজের অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে। প্যাকেজটি ' . $order->offer_number . ' নম্বরে অ্যাক্টিভ করা হয়েছে। অনুগ্রহ করে আপনার নম্বরটি চেক করুন।';
-        } else {
-            $des = 'আপনার "' . $order->title . '" প্যাকেজের অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে। অনুগ্রহ করে ডেলিভারি তথ্যটি চেক করুন।';
-        }
-
-        // Notification
-        Notifications::create([
-            'title' => 'অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে',
-            'user_id' => $order->user_id,
-            'service_id' => $order->id,
-            'type' => 'order',
-            'description' => $des,
-            'is_seen' => false,
-        ]);
 
         return redirect()->route('admin.orders');
     }
@@ -53,34 +85,68 @@ new class extends Component {
             'reject_reason' => 'required',
         ]);
 
-        $order = OrderList::find($this->orderDetails->id);
+        $reason = trim($this->reject_reason);
+        $result = DB::transaction(function () use ($reason): ?array {
+            $order = OrderList::query()->lockForUpdate()->find($this->orderDetails->id);
 
-        if (!$order || $order->status !== 'pending') {
+            if (!$order || $order->status !== 'pending') {
+                return null;
+            }
+
+            $updated = OrderList::query()
+                ->whereKey($order->id)
+                ->where('status', 'pending')
+                ->update(['status' => 'rejected']);
+
+            if ($updated !== 1) {
+                return null;
+            }
+
+            $user = User::query()->lockForUpdate()->findOrFail($order->user_id);
+            $user->increment('balance', $order->price);
+            $user->refresh();
+
+            $description = 'আপনার "' . Str::limit($order->title, 60) . '" প্যাকেজের অর্ডারটি বাতিল করা হয়েছে। ' . Str::limit($reason, 80)
+                . ' ৳' . number_format((float) $order->price, 2)
+                . ' আপনার ওয়ালেটে ফেরত দেওয়া হয়েছে। বর্তমান ব্যালেন্স ৳'
+                . number_format((float) $user->balance, 2) . '. Request #' . $order->order_id . '.';
+
+            Notifications::create([
+                'title' => 'অর্ডারটি বাতিল করা হয়েছে',
+                'user_id' => $user->id,
+                'service_id' => $order->id,
+                'type' => 'order',
+                'description' => $description,
+                'is_seen' => false,
+            ]);
+
+            return [
+                'user_id' => (string) $user->id,
+                'username' => $user->username,
+                'order_id' => $order->order_id,
+                'description' => $description,
+            ];
+        });
+
+        if ($result === null) {
             return;
         }
 
-        $updated = OrderList::whereKey($order->id)
-            ->where('status', 'pending')
-            ->update(['status' => 'rejected']);
-
-        if ($updated !== 1) {
-            return;
+        try {
+            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                ['en' => 'Order Rejected'],
+                ['en' => $result['description']],
+                route('my-orders', ['username' => $result['username']]),
+                [$result['user_id']],
+            );
+        } catch (\Throwable $exception) {
+            Log::warning('Order rejection push notification failed after commit.', [
+                'order_id' => $result['order_id'],
+                'exception' => $exception::class,
+            ]);
         }
-
-        User::where('id', $order->user_id)->increment('balance', $order->price);
-
-        // Notification
-        Notifications::create([
-            'title' => 'অর্ডারটি বাতিল করা হয়েছে',
-            'user_id' => $order->user_id,
-            'service_id' => $order->id,
-            'type' => 'order',
-            'description' => 'আপনার "' . $order->title . '" প্যাকেজের অর্ডারটি বাতিল করা হয়েছে। ' . $this->reject_reason . ' ৳' . number_format((float) $order->price, 2) . ' আপনার ওয়ালেটে ফেরত দেওয়া হয়েছে।',
-            'is_seen' => false,
-        ]);
 
         $this->dispatch('popup-alert', title: 'Order Rejected!!', icon: 'error');
-
         $this->dispatch('redirect-after', url: route('admin.orders'));
     }
 };
