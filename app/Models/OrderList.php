@@ -28,11 +28,17 @@ class OrderList extends Model
         'customer_name',
         'customer_username',
         'customer_email',
+        'customer_phone',
+        'transaction_id',
+        'payment_method_id',
+        'payment_status',
+        'is_guest',
         'status',
     ];
 
     protected $casts = [
         'price' => 'decimal:2',
+        'is_guest' => 'boolean',
     ];
 
 
@@ -46,6 +52,11 @@ class OrderList extends Model
 
     public function gaming_package(){
         return $this->belongsTo(GamingPackages::class, 'gaming_package_id');
+    }
+
+    public function paymentMethod()
+    {
+        return $this->belongsTo(PaymentMethod::class, 'payment_method_id');
     }
 
 

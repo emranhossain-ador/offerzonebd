@@ -43,6 +43,34 @@ window.offerZonePlayNotificationSound = function () {
 };
 
 
+// Reusable copy helper (uses Clipboard API with a legacy fallback).
+window.offerZoneCopyText = async function (text) {
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch (error) {
+        // Fall back to the selection-based copy below.
+    }
+
+    try {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        const copied = document.execCommand('copy');
+        temp.remove();
+        return copied;
+    } catch (error) {
+        return false;
+    }
+};
+
+
 // Handle copy button
 $(document).on('click', '.copyBtn', function () {
     let text = this.getAttribute('data-copy');
@@ -154,40 +182,86 @@ Livewire.start()
 
 let deferredPwaInstallPrompt = null;
 
+window.offerZonePwaIsInstalled = function () {
+    return window.matchMedia('(display-mode: standalone)').matches
+        || window.navigator.standalone === true;
+};
+
+window.offerZoneShowPwaMessage = function (message, icon = 'info') {
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'OfferZone App',
+            text: message,
+            icon,
+            confirmButtonText: 'OK',
+            confirmButtonColor: '#4f46e5',
+        });
+    } else {
+        window.alert(message);
+    }
+};
+
+window.offerZoneShowIosInstallInstructions = function () {
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            title: 'OfferZone অ্যাপ ইনস্টল করুন',
+            html: '<div class="text-left space-y-3"><p>iPhone বা iPad-এর Safari থেকে:</p><ol class="list-decimal pl-5 space-y-2"><li>নীচে <strong>Share</strong> আইকনে চাপ দিন।</li><li><strong>Add to Home Screen</strong> নির্বাচন করুন।</li><li><strong>Add</strong> চাপ দিন।</li></ol></div>',
+            icon: 'info',
+            confirmButtonText: 'ঠিক আছে',
+            confirmButtonColor: '#4f46e5',
+        });
+    } else {
+        window.alert('Share → Add to Home Screen ব্যবহার করে OfferZone ইনস্টল করুন।');
+    }
+};
+
+window.offerZoneInstallPwa = async function () {
+    if (window.offerZonePwaIsInstalled()) {
+        window.offerZoneShowPwaMessage('OfferZone App ইতিমধ্যেই ইনস্টল করা আছে।', 'success');
+        return;
+    }
+
+    if (deferredPwaInstallPrompt) {
+        try {
+            await deferredPwaInstallPrompt.prompt();
+            const choice = await deferredPwaInstallPrompt.userChoice;
+
+            if (choice.outcome === 'accepted') {
+                window.offerZoneShowPwaMessage('OfferZone App ইনস্টলেশন শুরু হয়েছে।', 'success');
+            }
+
+            deferredPwaInstallPrompt = null;
+        } catch (error) {
+            window.offerZoneShowPwaMessage('অ্যাপ ইনস্টলেশন শুরু করা যায়নি। পরে আবার চেষ্টা করুন।', 'warning');
+        }
+        return;
+    }
+
+    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    const isSafari = /^((?!chrome|android).)*safari/i.test(window.navigator.userAgent);
+
+    if (isIos && isSafari) {
+        window.offerZoneShowIosInstallInstructions();
+        return;
+    }
+
+    window.offerZoneShowPwaMessage('এই ব্রাউজারে native app installation পাওয়া যাচ্ছে না। Chrome বা Edge দিয়ে আবার চেষ্টা করুন।', 'warning');
+};
+
 window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredPwaInstallPrompt = event;
 
-    if (document.getElementById('pwa-install-button')) return;
-
-    const button = document.createElement('button');
-    button.id = 'pwa-install-button';
-    button.type = 'button';
-    button.textContent = 'Install App';
-    button.setAttribute('aria-label', 'Install Offer Zone application');
-    button.className = 'fixed bottom-20 right-4 z-40 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-lg';
-
-    button.addEventListener('click', async () => {
-        if (!deferredPwaInstallPrompt) return;
-
-        deferredPwaInstallPrompt.prompt();
-        const choice = await deferredPwaInstallPrompt.userChoice;
-
-        if (choice.outcome === 'accepted') {
-            button.remove();
-        } else {
-            button.textContent = 'Install App';
-        }
-
-        deferredPwaInstallPrompt = null;
-    });
-
-    document.body.appendChild(button);
+    const button = document.getElementById('offerzone-pwa-install-button');
+    if (button) {
+        button.removeAttribute('disabled');
+        button.setAttribute('aria-label', 'Install OfferZone app');
+    }
 });
 
 window.addEventListener('appinstalled', () => {
     deferredPwaInstallPrompt = null;
-    document.getElementById('pwa-install-button')?.remove();
+    window.offerZoneShowPwaMessage('OfferZone App সফলভাবে ইনস্টল হয়েছে।', 'success');
 });
 
 

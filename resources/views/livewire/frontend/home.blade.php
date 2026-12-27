@@ -18,6 +18,9 @@
 
     </main>
 
+    <!-- CTA Section -->
+    @include('frontend.components.home.cta-section')
+
     <!-- footer section -->
     @include('frontend.inc.footer')
 

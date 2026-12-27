@@ -21,6 +21,10 @@
                 class="p-1.5 text-sm font-semibold transition-colors font-sans {{ request()->routeIs('home') ? 'text-primary' : 'hover:text-primary text-muted-foreground' }}"
                 data-status="active" aria-current="page" wire:navigate>Home</a>
 
+            <a href="{{ route('offers') }}"
+                class="p-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary font-sans {{ request()->routeIs('offers') ? 'text-primary' : 'hover:text-primary text-muted-foreground' }}"
+                wire:navigate>Offers</a>
+
             <a href="{{ route('aboutus') }}"
                 class="p-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary font-sans {{ request()->routeIs('aboutus') ? 'text-primary' : 'hover:text-primary text-muted-foreground' }}"
                 wire:navigate>About Us</a>

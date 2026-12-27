@@ -38,20 +38,22 @@ new class extends Component {
                 $description = 'আপনার "' . $orderTitle . '" প্যাকেজের অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে। অনুগ্রহ করে ডেলিভারি তথ্যটি চেক করুন।';
             }
 
-            Notifications::create([
+            if ($order->user_id) {
+                Notifications::create([
                 'title' => 'অর্ডারটি সফলভাবে ডেলিভারি করা হয়েছে',
                 'user_id' => $order->user_id,
                 'service_id' => $order->id,
                 'type' => 'order',
                 'description' => $description . ' Request #' . $order->order_id . '.',
                 'is_seen' => false,
-            ]);
+                ]);
+            }
 
-            $user = User::query()->findOrFail($order->user_id);
+            $user = $order->user_id ? User::query()->find($order->user_id) : null;
 
             return [
-                'user_id' => (string) $user->id,
-                'username' => $user->username,
+                'user_id' => $user ? (string) $user->id : null,
+                'username' => $user?->username,
                 'order_id' => $order->order_id,
                 'title' => $order->title,
                 'description' => $description,
@@ -63,12 +65,14 @@ new class extends Component {
         }
 
         try {
-            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
-                ['en' => 'Order Delivered'],
-                ['en' => $result['description'] . ' Order #' . $result['order_id'] . '.'],
-                route('my-orders', ['username' => $result['username']]),
-                [$result['user_id']],
-            );
+            if ($result['user_id'] && $result['username']) {
+                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                    ['en' => 'Order Delivered'],
+                    ['en' => $result['description'] . ' Order #' . $result['order_id'] . '.'],
+                    route('my-orders', ['username' => $result['username']]),
+                    [$result['user_id']],
+                );
+            }
         } catch (\Throwable $exception) {
             Log::warning('Order delivery push notification failed after commit.', [
                 'order_id' => $result['order_id'],
@@ -77,6 +81,30 @@ new class extends Component {
         }
 
         return redirect()->route('admin.orders');
+    }
+
+    public function verifyPayment()
+    {
+        DB::transaction(function () {
+            $order = OrderList::query()->lockForUpdate()->find($this->orderDetails->id);
+            if ($order && in_array($order->payment_status, ['pending', 'rejected'], true)) {
+                $order->payment_status = 'verified';
+                $order->save();
+                $this->orderDetails = $order->fresh();
+            }
+        });
+    }
+
+    public function rejectPayment()
+    {
+        DB::transaction(function () {
+            $order = OrderList::query()->lockForUpdate()->find($this->orderDetails->id);
+            if ($order && in_array($order->payment_status, ['pending', 'verified'], true)) {
+                $order->payment_status = 'rejected';
+                $order->save();
+                $this->orderDetails = $order->fresh();
+            }
+        });
     }
 
     public function orderReject()
@@ -102,27 +130,32 @@ new class extends Component {
                 return null;
             }
 
-            $user = User::query()->lockForUpdate()->findOrFail($order->user_id);
-            $user->increment('balance', $order->price);
-            $user->refresh();
+            $user = $order->user_id ? User::query()->lockForUpdate()->find($order->user_id) : null;
 
-            $description = 'আপনার "' . Str::limit($order->title, 60) . '" প্যাকেজের অর্ডারটি বাতিল করা হয়েছে। ' . Str::limit($reason, 80)
-                . ' ৳' . number_format((float) $order->price, 2)
-                . ' আপনার ওয়ালেটে ফেরত দেওয়া হয়েছে। বর্তমান ব্যালেন্স ৳'
-                . number_format((float) $user->balance, 2) . '. Request #' . $order->order_id . '.';
+            if ($user && $order->payment_method_id === null) {
+                $user->increment('balance', $order->price);
+                $user->refresh();
+                $description = 'আপনার "' . Str::limit($order->title, 60) . '" প্যাকেজের অর্ডারটি বাতিল করা হয়েছে। ' . Str::limit($reason, 80)
+                    . ' ৳' . number_format((float) $order->price, 2)
+                    . ' আপনার ওয়ালেটে ফেরত দেওয়া হয়েছে। বর্তমান ব্যালেন্স ৳'
+                    . number_format((float) $user->balance, 2) . '. Request #' . $order->order_id . '.';
 
-            Notifications::create([
-                'title' => 'অর্ডারটি বাতিল করা হয়েছে',
-                'user_id' => $user->id,
-                'service_id' => $order->id,
-                'type' => 'order',
-                'description' => $description,
-                'is_seen' => false,
-            ]);
+                Notifications::create([
+                    'title' => 'অর্ডারটি বাতিল করা হয়েছে',
+                    'user_id' => $user->id,
+                    'service_id' => $order->id,
+                    'type' => 'order',
+                    'description' => $description,
+                    'is_seen' => false,
+                ]);
+            } else {
+                $description = 'আপনার "' . Str::limit($order->title, 60) . '" প্যাকেজের অর্ডারটি বাতিল করা হয়েছে। ' . Str::limit($reason, 80)
+                    . ' Request #' . $order->order_id . '.';
+            }
 
             return [
-                'user_id' => (string) $user->id,
-                'username' => $user->username,
+                'user_id' => $user ? (string) $user->id : null,
+                'username' => $user?->username,
                 'order_id' => $order->order_id,
                 'description' => $description,
             ];
@@ -133,12 +166,14 @@ new class extends Component {
         }
 
         try {
-            app(\App\Http\Controllers\SendNotification::class)->sendNotification(
-                ['en' => 'Order Rejected'],
-                ['en' => $result['description']],
-                route('my-orders', ['username' => $result['username']]),
-                [$result['user_id']],
-            );
+            if ($result['user_id'] && $result['username']) {
+                app(\App\Http\Controllers\SendNotification::class)->sendNotification(
+                    ['en' => 'Order Rejected'],
+                    ['en' => $result['description']],
+                    route('my-orders', ['username' => $result['username']]),
+                    [$result['user_id']],
+                );
+            }
         } catch (\Throwable $exception) {
             Log::warning('Order rejection push notification failed after commit.', [
                 'order_id' => $result['order_id'],
@@ -263,9 +298,29 @@ new class extends Component {
 
             <div class="card-body space-y-3">
                 <div class="flex gap-1 flex-col justify-start ">
-                    <span class="font-semibold text-foreground">Name: {{ $orderDetails->customer_name }}</span>
-                    <span class="font-semibold text-foreground">Email: {{ $orderDetails->customer_email }}</span>
-                    <span class="font-semibold text-foreground">Username: {{ $orderDetails->customer_username }}</span>
+                    @if ($orderDetails->is_guest)
+                        <span class="inline-flex w-fit rounded bg-amber-500/10 px-2 py-1 text-xs font-bold text-amber-600">Guest Order</span>
+                    @else
+                        <span class="inline-flex w-fit rounded bg-sky-500/10 px-2 py-1 text-xs font-bold text-sky-600">Registered User Order</span>
+                    @endif
+                    <span class="font-semibold text-foreground">Name: {{ $orderDetails->customer_name ?: ($orderDetails->user?->name ?: 'Guest') }}</span>
+                    <span class="font-semibold text-foreground">Phone: {{ $orderDetails->customer_phone ?: 'N/A' }}</span>
+                    <span class="font-semibold text-foreground">Email: {{ $orderDetails->customer_email ?: 'N/A' }}</span>
+                    <span class="font-semibold text-foreground">Username: {{ $orderDetails->customer_username ?: 'N/A' }}</span>
+                </div>
+
+                <div class="mt-4 space-y-2 rounded-md border border-border p-3">
+                    <span class="block font-semibold text-foreground">Payment Method: {{ $orderDetails->paymentMethod?->name ?: 'Wallet / N/A' }}</span>
+                    <span class="block font-semibold text-foreground">Transaction ID: {{ $orderDetails->transaction_id ?: 'N/A' }}</span>
+                    <span class="block font-semibold text-foreground">Payment Status: {{ ucfirst($orderDetails->payment_status) }}</span>
+                    <div class="flex gap-2 pt-2">
+                        @if ($orderDetails->payment_status !== 'verified')
+                            <button type="button" wire:click="verifyPayment" class="rounded bg-emerald-500 px-3 py-2 text-xs font-semibold text-white">Verify Payment</button>
+                        @endif
+                        @if ($orderDetails->payment_status !== 'rejected')
+                            <button type="button" wire:click="rejectPayment" class="rounded bg-red-500 px-3 py-2 text-xs font-semibold text-white">Reject Payment</button>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div><!-- Card End -->

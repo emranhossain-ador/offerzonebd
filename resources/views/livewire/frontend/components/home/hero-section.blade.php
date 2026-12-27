@@ -27,19 +27,6 @@
         </div>
     </div>
 
-    <!-- Live user counter -->
-    <div
-        class="relative mx-auto mb-8 flex max-w-fit items-center gap-3 rounded-full border border-border bg-card/70 px-4 py-1.5 backdrop-blur animate-fade-up">
-        <span class="relative flex h-2 w-2">
-            <span
-                class="absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75 animate-pulse-ring"></span>
-            <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
-        </span>
-        <span class="text-xs font-medium text-muted-foreground uppercase font-sans">
-            <span class="text-foreground font-semibold">{{ $users }}</span> users are currently recharging
-        </span>
-    </div>
-
     <div class="relative grid items-center gap-12 md:grid-cols-[1.05fr_1fr] md:gap-10 lg:gap-16">
         <!-- Left Content -->
         <div class="order-2 animate-fade-up md:order-1 text-center md:text-start">

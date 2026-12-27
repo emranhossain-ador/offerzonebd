@@ -138,6 +138,7 @@ class FreeFirePage extends Component
                 $insertData = OrderList::create([
                     'order_id' => $order_id,
                     'user_id' => $account->id,
+                    'is_guest' => false,
                     'gaming_package_id' => $package->id,
                     'order_type' => 'gaming_package',
                     'title' => $package->title,
@@ -147,6 +148,8 @@ class FreeFirePage extends Component
                     'customer_name' => $account->name,
                     'customer_email' => $account->email,
                     'customer_username' => $account->username,
+                    'payment_status' => 'pending',
+                    'status' => 'pending',
                 ]);
 
                 Notifications::create([

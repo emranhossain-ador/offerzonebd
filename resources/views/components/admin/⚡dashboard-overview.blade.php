@@ -11,6 +11,16 @@ new class extends Component {
     public $todayOrders;
     public $activeCustomers;
     public $totalRecharge;
+    public $guestOrders;
+    public $registeredOrders;
+    public $pendingOrders;
+    public $acceptedOrders;
+    public $deliveredOrders;
+    public $rejectedOrders;
+    public $pendingPayments;
+    public $verifiedPayments;
+    public $rejectedPayments;
+    public $totalOrderValue;
 
     //-----
     public $currentMonthStart;
@@ -26,9 +36,19 @@ new class extends Component {
             'delivered_revenue' => OrderList::where('status', 'delivered')->sum('price'),
         ];
         $this->todayOrders = OrderList::whereDate('created_at', today())->count();
-        $this->activeCustomers = OrderList::where('status', 'delivered')->distinct('user_id')->count('user_id');
+        $this->activeCustomers = OrderList::where('status', 'delivered')->whereNotNull('user_id')->distinct('user_id')->count('user_id');
 
         $this->totalRecharge = AddBalance::where('status', 'approved')->sum('amount');
+        $this->guestOrders = OrderList::where('is_guest', true)->count();
+        $this->registeredOrders = OrderList::where('is_guest', false)->count();
+        $this->pendingOrders = OrderList::where('status', 'pending')->count();
+        $this->acceptedOrders = OrderList::where('status', 'accepted')->count();
+        $this->deliveredOrders = OrderList::where('status', 'delivered')->count();
+        $this->rejectedOrders = OrderList::where('status', 'rejected')->count();
+        $this->pendingPayments = OrderList::where('payment_status', 'pending')->count();
+        $this->verifiedPayments = OrderList::where('payment_status', 'verified')->count();
+        $this->rejectedPayments = OrderList::where('payment_status', 'rejected')->count();
+        $this->totalOrderValue = OrderList::sum('price');
 
         //------ Date range ----------
         $this->currentMonthStart = Carbon::now()->startOfMonth();

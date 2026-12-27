@@ -32,7 +32,7 @@ class MyOrdersPage extends Component
     public function getMyOrders(): LengthAwarePaginator
     {
         return OrderList::query()
-            ->select(['id', 'order_id', 'user_id', 'sim_package_id', 'gaming_package_id', 'order_type', 'title', 'price', 'offer_number', 'operator', 'validity', 'package_type', 'package_category', 'game_name', 'player_id', 'status', 'created_at'])
+            ->select(['id', 'order_id', 'user_id', 'sim_package_id', 'gaming_package_id', 'order_type', 'title', 'price', 'offer_number', 'operator', 'validity', 'package_type', 'package_category', 'game_name', 'player_id', 'customer_phone', 'payment_status', 'status', 'created_at'])
         ->when($this->package_type === 'drive', function ($query) {
             return $query->where('package_type', 'drive');
         })

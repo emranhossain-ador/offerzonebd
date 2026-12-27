@@ -125,3 +125,89 @@ if(!function_exists('_adminSettingById')){
         return AdminSettings::findOrFail($id);
     }
 }
+
+
+/**
+ * Presentation configuration for an existing payment method (from payment_methods table).
+ * Account numbers and availability still come from the database; this only supplies
+ * the existing USSD code, logos and brand styling used by the User Balance section.
+ */
+if(!function_exists('paymentMethodConfig')){
+    function paymentMethodConfig(string $name): array
+    {
+        $key = strtolower(trim($name));
+
+        $configs = [
+            'bkash' => [
+                'ussd' => '*247#',
+                'logo' => 'assets/images/bkash.png',
+                'thumb' => 'assets/images/pay-methods/bkash.webp',
+                'type' => 'Personal',
+                'section_class' => 'bg-bkash',
+                'text_class' => 'text-bkash',
+                'gradient_class' => 'from-pink-500 via-rose-500 to-pink-600',
+                'badge_class' => 'bg-pink-500/15 text-pink-600 dark:text-pink-400',
+            ],
+            'nagad' => [
+                'ussd' => '*167#',
+                'logo' => 'assets/images/nagad.png',
+                'thumb' => 'assets/images/pay-methods/nagad.webp',
+                'type' => 'Personal',
+                'section_class' => 'bg-nagad',
+                'text_class' => 'text-nagad',
+                'gradient_class' => 'from-orange-500 via-amber-500 to-orange-600',
+                'badge_class' => 'bg-orange-500/15 text-orange-600 dark:text-orange-400',
+            ],
+            'rocket' => [
+                'ussd' => '*322#',
+                'logo' => 'assets/images/rocket.png',
+                'thumb' => 'assets/images/pay-methods/rocket.webp',
+                'type' => 'Personal',
+                'section_class' => 'bg-rocket',
+                'text_class' => 'text-rocket',
+                'gradient_class' => 'from-fuchsia-500 via-purple-500 to-violet-600',
+                'badge_class' => 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400',
+            ],
+            'upay' => [
+                'ussd' => '*268#',
+                'logo' => 'assets/images/upay.png',
+                'thumb' => 'assets/images/pay-methods/upay.webp',
+                'type' => 'Personal',
+                'section_class' => 'bg-upay',
+                'text_class' => 'text-upay',
+                'gradient_class' => 'from-cyan-500 via-sky-500 to-blue-600',
+                'badge_class' => 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+            ],
+        ];
+
+        return $configs[$key] ?? [
+            'ussd' => '',
+            'logo' => 'assets/images/' . $key . '.png',
+            'thumb' => 'assets/images/pay-methods/' . $key . '.webp',
+            'type' => 'Personal',
+            'section_class' => 'bg-primary',
+            'text_class' => 'text-primary',
+            'gradient_class' => 'from-violet-600 via-indigo-600 to-cyan-500',
+            'badge_class' => 'bg-primary/15 text-primary',
+        ];
+    }
+}
+
+
+/** Resolve a Bangladeshi mobile operator from the number prefix. */
+if(!function_exists('operatorByMobilePrefix')){
+    function operatorByMobilePrefix(string $mobile): ?array
+    {
+        $prefixes = [
+            '017' => ['slug' => 'gp', 'name' => 'Grameenphone'],
+            '013' => ['slug' => 'gp', 'name' => 'Grameenphone'],
+            '018' => ['slug' => 'robi', 'name' => 'Robi'],
+            '016' => ['slug' => 'robi', 'name' => 'Robi'],
+            '019' => ['slug' => 'bl', 'name' => 'Banglalink'],
+            '014' => ['slug' => 'airtel', 'name' => 'Airtel'],
+            '015' => ['slug' => 'teletalk', 'name' => 'Teletalk'],
+        ];
+
+        return $prefixes[substr(preg_replace('/\D/', '', $mobile) ?? '', 0, 3)] ?? null;
+    }
+}
