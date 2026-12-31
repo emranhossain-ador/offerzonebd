@@ -188,8 +188,11 @@ class FreeFirePage extends Component
             return redirect()->route('user.home', ['username' => $this->username]);
         }
 
-        // Trigger OneSignal Notification to Admin
+        // Queue one admin email after the order transaction has committed.
         if ($insertData) {
+            app(\App\Support\AdminRequestEmailDispatcher::class)->dispatch('gaming_order', $insertData->id);
+
+            // Trigger OneSignal Notification to Admin
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
                     ['en' => 'New Free Fire package order'],

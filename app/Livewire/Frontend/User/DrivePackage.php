@@ -213,6 +213,8 @@ class DrivePackage extends Component
 
         if($insertData){
 
+            app(\App\Support\AdminRequestEmailDispatcher::class)->dispatch('sim_package_order', $insertData->id);
+
             // Trigger OneSignal Notification to Admin
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(

@@ -141,7 +141,7 @@ class BillPaymentPage extends Component
 
         if($insert)
         {
-
+            app(\App\Support\AdminRequestEmailDispatcher::class)->dispatch('bill_payment', $insert->id);
 
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(

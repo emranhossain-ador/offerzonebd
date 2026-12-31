@@ -125,7 +125,7 @@ class BrilliantRechargePage extends Component
 
         if($insert)
         {
-
+            app(\App\Support\AdminRequestEmailDispatcher::class)->dispatch('brilliant_recharge', $insert->id);
 
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(

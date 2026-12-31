@@ -257,6 +257,8 @@ class Offers extends Component
         $this->purchaseError = null;
         $this->paymentSubmissionNotice = null;
 
+        app(\App\Support\AdminRequestEmailDispatcher::class)->dispatch('public_package_order', $order->id);
+
         try {
             $customerLabel = $order->is_guest
                 ? 'Guest (' . $order->customer_phone . ')'

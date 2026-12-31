@@ -225,6 +225,8 @@ class RegularPackage extends Component
         }
 
         if ($insertData) {
+            app(\App\Support\AdminRequestEmailDispatcher::class)->dispatch('sim_package_order', $insertData->id);
+
             try {
                 app(\App\Http\Controllers\SendNotification::class)->sendNotification(
                     ['en' => 'New regular SIM package order'],

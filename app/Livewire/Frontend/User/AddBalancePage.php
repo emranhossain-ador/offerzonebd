@@ -162,6 +162,8 @@ class AddBalancePage extends Component
             ];
         });
 
+        app(\App\Support\AdminRequestEmailDispatcher::class)->dispatch('balance_add', $requestData['id']);
+
         try {
             app(\App\Http\Controllers\SendNotification::class)->sendNotification(
                 ['en' => 'New balance request'],
